@@ -57,6 +57,7 @@ import org.bukkit.craftbukkit.generator.CraftWorldInfo;
 import org.bukkit.craftbukkit.util.CraftMagicNumbers;
 import org.bukkit.craftbukkit.util.CraftNamespacedKey;
 import org.bukkit.entity.Chicken;
+import org.bukkit.entity.EnderCrystal;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
@@ -73,6 +74,7 @@ import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -140,6 +142,24 @@ public class ModernNMSHacks implements NMSHacks {
     handle.fallDistance = 0;
     handle.snapTo(
         location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
+  }
+
+  @Override
+  public void setupPickup(Entity entity) {
+    if (entity instanceof EnderCrystal crystal) {
+      crystal.setShowingBottom(false);
+    }
+  }
+
+  @Override
+  public Vector getBoundingBoxCenter(Entity entity) {
+    return entity.getBoundingBox().getCenter();
+  }
+
+  @Override
+  public Vector getBoundingBoxSize(Entity entity) {
+    BoundingBox box = entity.getBoundingBox();
+    return new Vector(box.getWidthX(), box.getHeight(), box.getWidthZ());
   }
 
   @Override

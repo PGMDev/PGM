@@ -130,6 +130,24 @@ public class SpNMSHacks implements NMSHacks {
   }
 
   @Override
+  public void setupPickup(Entity entity) {
+    // Unlike modern, 1.8 has no API to hide an ender crystal's bedrock base
+  }
+
+  @Override
+  public Vector getBoundingBoxCenter(Entity entity) {
+    var nmsEntity = ((CraftEntity) entity).getHandle();
+    var box = nmsEntity.getBoundingBox();
+    return new Vector((box.a + box.d) / 2d, (box.b + box.e) / 2d, (box.c + box.f) / 2d);
+  }
+
+  @Override
+  public Vector getBoundingBoxSize(Entity entity) {
+    var box = ((CraftEntity) entity).getHandle().getBoundingBox();
+    return new Vector(box.d - box.a, box.e - box.b, box.f - box.c);
+  }
+
+  @Override
   public void setFireballDirection(Fireball entity, Vector direction) {
     EntityFireball fireball = ((CraftFireball) entity).getHandle();
     fireball.dirX = direction.getX() * 0.1D;

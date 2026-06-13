@@ -34,7 +34,13 @@ public interface NMSHacks {
 
   void freezeEntity(Entity entity);
 
+  void setupPickup(Entity entity);
+
   void tickFrozenEntity(Entity entity, Location location);
+
+  Vector getBoundingBoxCenter(Entity entity);
+
+  Vector getBoundingBoxSize(Entity entity);
 
   void setFireballDirection(Fireball entity, Vector direction);
 

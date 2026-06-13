@@ -53,6 +53,14 @@ public class EntityTypes {
     return BY_NAME.get(StringUtils.simplify(name));
   }
 
+  /** If the class is the exact class of a spawnable type, and not a common parent like Monster */
+  public static boolean isSpawnable(Class<? extends Entity> entityClass) {
+    for (EntityType type : EntityType.values()) {
+      if (type.isSpawnable() && entityClass.equals(type.getEntityClass())) return true;
+    }
+    return false;
+  }
+
   public static Class<? extends Entity> getClassByName(String name) {
     var type = getByName(name);
     if (type != null) return type.getEntityClass();
