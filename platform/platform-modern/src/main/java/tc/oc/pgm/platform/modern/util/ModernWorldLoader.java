@@ -7,6 +7,8 @@ import com.mojang.serialization.Dynamic;
 import io.papermc.paper.world.PaperWorldLoader;
 import io.papermc.paper.world.migration.WorldFolderMigration;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.OptionalLong;
 import java.util.logging.Level;
@@ -23,6 +25,7 @@ import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldGenSettings;
+import net.minecraft.world.level.saveddata.maps.MapIndex;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
@@ -41,6 +44,7 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.util.DataVersions;
+import tc.oc.pgm.util.FileUtils;
 import tc.oc.pgm.util.chunk.NullChunkGenerator;
 import tc.oc.pgm.util.world.WorldCreationInfo;
 import tc.oc.pgm.util.world.WorldFormat;
@@ -235,11 +239,20 @@ public abstract class ModernWorldLoader {
       ResourceKey<LevelStem> stem,
       ResourceKey<net.minecraft.world.level.Level> dimensionKey) {
     var console = server.getServer();
+    Path dimensionPath = console.storageSource.getDimensionPath(dimensionKey);
     WorldGenSettings legacyWorldGenSettings = null;
 
     try {
       if (format == WorldFormat.LEGACY) {
+        // Also runs the file fixer, which moves map data to the folder copied below
         legacyWorldGenSettings = readLegacyWorldGenSettings(console, name);
+
+        // Paper's migration discards maps, so copy them out first
+        Path maps = mapFolder(console.storageSource.parent().getLevelPath(name));
+        if (Files.isDirectory(maps)) {
+          FileUtils.copy(maps.toFile(), mapFolder(dimensionPath).toFile(), true);
+        }
+
         WorldFolderMigration.migrateApiWorld(
             console.storageSource, console.registryAccess(), name, stem, dimensionKey);
       }
@@ -273,5 +286,12 @@ public abstract class ModernWorldLoader {
           .log(Level.WARNING, "Failed to read legacy world gen settings for " + name, ex);
       return null;
     }
+  }
+
+  private static Path mapFolder(Path root) {
+    return MapIndex.TYPE
+        .id()
+        .resolveAgainst(root.resolve(LevelResource.DATA.id()))
+        .getParent();
   }
 }
