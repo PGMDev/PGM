@@ -9,9 +9,11 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.logging.Level;
+import java.util.regex.Pattern;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.RegistryOps;
@@ -25,6 +27,10 @@ import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.dimension.LevelStem;
 import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldGenSettings;
+import net.minecraft.world.level.saveddata.SavedDataType;
+import net.minecraft.world.level.saveddata.maps.MapId;
+import net.minecraft.world.level.saveddata.maps.MapIndex;
+import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
@@ -40,15 +46,20 @@ import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.WorldInfo;
 import org.bukkit.metadata.FixedMetadataValue;
-import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.util.DataVersions;
+import tc.oc.pgm.util.FileUtils;
 import tc.oc.pgm.util.chunk.NullChunkGenerator;
 import tc.oc.pgm.util.world.WorldCreationInfo;
 import tc.oc.pgm.util.world.WorldFormat;
 
+@NullMarked
 public abstract class ModernWorldLoader {
+
+  /** Copied from Paper's package-private WorldMigrationSupport */
+  private static final List<String> DIMENSION_DIRECTORIES = List.of("region", "entities", "poi");
 
   /** Saved data that should never be inherited from a map */
   public static final List<String> DISCARDED_FILES = List.of(
@@ -59,6 +70,12 @@ public abstract class ModernWorldLoader {
       "data/minecraft/wandering_trader.dat",
       "data/paper/metadata.dat",
       "data/paper/persistent_data_container.dat");
+
+  /** Map data files, renamed from {@code map_<id>.dat} by the file fixer */
+  private static final Pattern MAP_FILE = Pattern.compile("(\\d+)\\.dat");
+
+  private static final String MAP_INDEX_FILE =
+      savedDataFile(Path.of(""), MapIndex.TYPE).getFileName().toString();
 
   public static @Nullable World createWorld(WorldCreationInfo info) {
     boolean terrain = info.terrain();
@@ -78,7 +95,7 @@ public abstract class ModernWorldLoader {
 
   /** {@link org.bukkit.craftbukkit.CraftServer#createWorld}, with changes marked {@code PGM:} */
   private static @Nullable World createWorld(
-      @NonNull WorldCreator creator, WorldFormat format, int dataVersion) {
+      WorldCreator creator, WorldFormat format, int dataVersion) {
     var server = (CraftServer) Bukkit.getServer();
     var console = server.getServer(); // NMS server
 
@@ -270,11 +287,23 @@ public abstract class ModernWorldLoader {
     var console = server.getServer();
     var legacyWorldGenSettings = readLegacyWorldGenSettings(console, name);
 
+    Path sourceRoot = console.storageSource.parent().getLevelPath(name);
+    Path dimensionPath = console.storageSource.getDimensionPath(dimensionKey);
+
+    // Legacy servers never load root chunks for nether and end worlds, so don't migrate them
+    if (stem != LevelStem.OVERWORLD) {
+      for (String directory : DIMENSION_DIRECTORIES) {
+        FileUtils.delete(sourceRoot.resolve(directory).toFile());
+      }
+    }
+
     try {
+      // Paper's migration discards maps, so move them out first
+      migrateMapData(sourceRoot, stem, dimensionPath);
+
       WorldFolderMigration.migrateApiWorld(
           console.storageSource, console.registryAccess(), name, stem, dimensionKey);
 
-      Path dimensionPath = console.storageSource.getDimensionPath(dimensionKey);
       for (String discarded : DISCARDED_FILES) {
         Files.deleteIfExists(dimensionPath.resolve(discarded));
       }
@@ -308,5 +337,62 @@ public abstract class ModernWorldLoader {
           .log(Level.WARNING, "Failed to read legacy world gen settings for " + name, ex);
       return null;
     }
+  }
+
+  private static void migrateMapData(
+      Path sourceRoot, ResourceKey<LevelStem> stem, Path dimensionPath) throws IOException {
+    // The file fixer moves maps to the overworld's folder, whatever the world's dimension
+    var roots = new LinkedHashSet<>(List.of(
+        sourceRoot,
+        storageFolder(sourceRoot, stem),
+        storageFolder(sourceRoot, LevelStem.OVERWORLD)));
+    for (Path root : roots) {
+      Path source = savedDataFile(root, MapIndex.TYPE).getParent();
+      if (!Files.isDirectory(source)) continue;
+
+      try (var files = Files.list(source)) {
+        for (Path file : files.toList()) {
+          var fileName = file.getFileName().toString();
+          var matcher = MAP_FILE.matcher(fileName);
+          if (matcher.matches()) {
+            final MapId id;
+            try {
+              id = new MapId(Integer.parseInt(matcher.group(1)));
+            } catch (NumberFormatException ex) {
+              PGM.get().getLogger().warning("Skipping map data " + file + ", not a valid map id");
+              continue;
+            }
+            moveMapFile(file, savedDataFile(dimensionPath, MapItemSavedData.type(id)));
+          } else if (fileName.equals(MAP_INDEX_FILE)) {
+            moveMapFile(file, savedDataFile(dimensionPath, MapIndex.TYPE));
+          }
+        }
+      }
+    }
+  }
+
+  private static void moveMapFile(Path file, Path targetFile) throws IOException {
+    if (Files.exists(targetFile)) {
+      PGM.get()
+          .getLogger()
+          .warning("Skipping map data " + file + ", as " + targetFile + " already exists");
+      return;
+    }
+
+    Files.createDirectories(targetFile.getParent());
+    try {
+      Files.move(file, targetFile);
+    } catch (IOException ex) {
+      PGM.get().getLogger().log(Level.FINE, "Could not move " + file + ", copying instead", ex);
+      Files.copy(file, targetFile);
+    }
+  }
+
+  private static Path savedDataFile(Path root, SavedDataType<?> type) {
+    return type.id().withSuffix(".dat").resolveAgainst(root.resolve(LevelResource.DATA.id()));
+  }
+
+  private static Path storageFolder(Path sourceRoot, ResourceKey<LevelStem> stem) {
+    return stem.identifier().resolveAgainst(sourceRoot.resolve("dimensions"));
   }
 }
