@@ -8,6 +8,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.context.CommandInput;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.Permissions;
 import tc.oc.pgm.api.integration.Integration;
@@ -20,18 +21,26 @@ public class Players {
   }
 
   public static boolean shouldReveal(CommandSender viewer, Player other) {
-    return viewer == other
-        || (isVisible(viewer, other)
-            && (Integration.getNick(other) == null
-                || isFriend(viewer, other)
-                || viewer.hasPermission(Permissions.STAFF)));
+    return viewer == other || (isVisible(viewer, other) && shouldRevealDisguise(viewer, other));
+  }
+
+  public static @Nullable String getVisibleNick(CommandSender viewer, Player other) {
+    String nick = Integration.getNick(other);
+    return nick == null
+            || isFriend(viewer, other)
+            || viewer.hasPermission(Permissions.STAFF)
+            || Integration.canRevealDisguise(other, viewer)
+        ? null
+        : nick;
+  }
+
+  public static boolean shouldRevealDisguise(CommandSender viewer, Player other) {
+    return viewer == other || getVisibleNick(viewer, other) == null;
   }
 
   public static String getVisibleName(CommandSender viewer, Player other) {
-    String nick = Integration.getNick(other);
-    if (nick == null || isFriend(viewer, other) || viewer.hasPermission(Permissions.STAFF))
-      return other.getName();
-    return nick;
+    String nick = getVisibleNick(viewer, other);
+    return nick != null ? nick : other.getName();
   }
 
   public static List<String> getPlayerNames(CommandSender sender, String query) {
