@@ -8,7 +8,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
-import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -16,7 +15,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.Plugin;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.event.NameDecorationChangeEvent;
 import tc.oc.pgm.api.map.Contributor;
@@ -36,14 +35,15 @@ import tc.oc.pgm.spawns.events.ParticipantSpawnEvent;
 import tc.oc.pgm.teams.Team;
 import tc.oc.pgm.teams.TeamMatchModule;
 import tc.oc.pgm.teams.events.TeamResizeEvent;
+import tc.oc.pgm.util.Players;
 import tc.oc.pgm.util.bukkit.ViaUtils;
 import tc.oc.pgm.util.collection.DefaultMapAdapter;
 import tc.oc.pgm.util.concurrent.RateLimiter;
 import tc.oc.pgm.util.named.NameStyle;
-import tc.oc.pgm.util.tablist.DynamicTabEntry;
 import tc.oc.pgm.util.tablist.PlayerTabEntry;
 import tc.oc.pgm.util.tablist.TabEntry;
 import tc.oc.pgm.util.tablist.TabManager;
+import tc.oc.pgm.util.tablist.TabView;
 import tc.oc.pgm.util.text.TextException;
 import tc.oc.pgm.util.text.TextParser;
 
@@ -128,6 +128,7 @@ public class MatchTabManager extends TabManager implements Listener {
     }
 
     PlayerTabEntry.setPlayerComponent(pl -> player(pl, NameStyle.TAB));
+    PlayerTabEntry.setPlayerSkin((pl, viewer) -> Players.getVisibleSkin(viewer, pl));
   }
 
   protected static TabEntry[] headerFactory(Match match) {
@@ -196,17 +197,19 @@ public class MatchTabManager extends TabManager implements Listener {
   }
 
   @Override
+  protected TabView initializeView(TabView view) {
+    plugin.getServer().getPluginManager().registerEvents((MatchTabView) view, PGM.get());
+    return view;
+  }
+
+  @Override
   public @Nullable MatchTabView getViewOrNull(Player viewer) {
     return (MatchTabView) super.getViewOrNull(viewer);
   }
 
   @Override
   public @Nullable MatchTabView getView(Player viewer) {
-    MatchTabView view = (MatchTabView) super.getView(viewer);
-    if (view != null) {
-      plugin.getServer().getPluginManager().registerEvents(view, PGM.get());
-    }
-    return view;
+    return (MatchTabView) super.getView(viewer);
   }
 
   public PlayerTabEntry getPlayerEntry(MatchPlayer player) {
@@ -244,6 +247,9 @@ public class MatchTabManager extends TabManager implements Listener {
       if (author.isPlayer(player.getId())) {
         MapTabEntry mapEntry = mapEntries.get(player.getMatch());
         if (mapEntry != null) mapEntry.invalidate();
+        for (TabEntry header : legacyHeaderEntries.get(player.getMatch())) {
+          if (header instanceof AuthorTabEntry authorEntry) authorEntry.invalidate();
+        }
         break;
       }
     }
@@ -317,12 +323,12 @@ public class MatchTabManager extends TabManager implements Listener {
   public void onPlayerTeamChange(PlayerPartyChangeEvent event) {
     invalidate(event.getPlayer());
 
-    if (event.getOldParty() instanceof Team) {
-      this.getTeamEntry((Team) event.getOldParty()).invalidate();
+    if (event.getOldParty() instanceof Team team) {
+      this.getTeamEntry(team).invalidate();
     }
 
-    if (event.getNewParty() instanceof Team) {
-      this.getTeamEntry((Team) event.getNewParty()).invalidate();
+    if (event.getNewParty() instanceof Team team) {
+      this.getTeamEntry(team).invalidate();
     }
 
     if (event.getOldParty() instanceof Tribute || event.getNewParty() instanceof Tribute) {
@@ -332,8 +338,8 @@ public class MatchTabManager extends TabManager implements Listener {
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onTeamRename(PartyRenameEvent event) {
-    if (event.getParty() instanceof Team) {
-      this.getTeamEntry((Team) event.getParty()).invalidate();
+    if (event.getParty() instanceof Team team) {
+      this.getTeamEntry(team).invalidate();
     }
   }
 
@@ -365,8 +371,8 @@ public class MatchTabManager extends TabManager implements Listener {
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onPlayerNameChange(NameDecorationChangeEvent event) {
-    TabEntry entry = getPlayerEntryOrNull(Bukkit.getPlayer(event.getUUID()));
-    if (entry instanceof DynamicTabEntry) ((DynamicTabEntry) entry).invalidate();
+    MatchPlayer player = PGM.get().getMatchManager().getPlayer(event.getUUID());
+    if (player != null) invalidate(player);
   }
 
   private Integer getRenderBatchSize() {

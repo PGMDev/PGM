@@ -14,6 +14,7 @@ import tc.oc.pgm.util.Audience;
 import tc.oc.pgm.util.nms.EnumPlayerInfoAction;
 import tc.oc.pgm.util.nms.packets.Packet;
 import tc.oc.pgm.util.nms.packets.TabPackets;
+import tc.oc.pgm.util.skin.Skin;
 import tc.oc.pgm.util.text.TextTranslations;
 
 public class TabRender {
@@ -50,12 +51,10 @@ public class TabRender {
 
   private void appendAddition(TabEntry entry, int index) {
     var renderedDisplayName = this.getJson(entry);
+    Skin skin = entry.getSkin(this.view);
     this.addPacket.addPlayerInfo(
-        entry.getId(),
-        entry.getName(this.view),
-        entry.getPing(),
-        entry.getSkin(this.view),
-        renderedDisplayName);
+        entry.getId(), entry.getName(this.view), entry.getPing(), skin, renderedDisplayName);
+    this.view.sentSkins[index] = skin;
 
     // Due to a client bug, display name is ignored in ADD_PLAYER packets,
     // so we have to send an UPDATE_DISPLAY_NAME afterward.
@@ -109,6 +108,8 @@ public class TabRender {
   public void destroySlot(TabEntry entry, int index) {
     this.send(TAB_PACKETS.teamRemovePacket(this.teamName(index)));
     this.appendRemoval(entry);
+    // Other removals don't clear this, as the slot already has (or will get) another entry's skin
+    this.view.sentSkins[index] = null;
   }
 
   public void addEntry(TabEntry entry, int index) {

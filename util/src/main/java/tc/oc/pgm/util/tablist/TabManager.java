@@ -62,7 +62,7 @@ public abstract class TabManager implements Listener {
 
     this.logger = ClassLogger.get(plugin.getLogger(), getClass());
     this.plugin = plugin;
-    this.enabledViews = new DefaultMapAdapter<>(viewProvider, true);
+    this.enabledViews = new DefaultMapAdapter<>(viewProvider.andThen(this::initializeView), true);
     this.playerEntries = new DefaultMapAdapter<>(playerEntryProvider, true);
     this.dirty = new TabManagerDirtyTracker(this::scheduleRender);
   }
@@ -73,6 +73,11 @@ public abstract class TabManager implements Listener {
 
   public Plugin getPlugin() {
     return plugin;
+  }
+
+  /** Called once for each view, right after it is created */
+  protected TabView initializeView(TabView view) {
+    return view;
   }
 
   public @Nullable TabView getViewOrNull(Player viewer) {

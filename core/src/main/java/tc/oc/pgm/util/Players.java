@@ -1,5 +1,7 @@
 package tc.oc.pgm.util;
 
+import static tc.oc.pgm.util.nms.PlayerUtils.PLAYER_UTILS;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -8,10 +10,12 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.incendo.cloud.context.CommandContext;
 import org.incendo.cloud.context.CommandInput;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.Permissions;
 import tc.oc.pgm.api.integration.Integration;
 import tc.oc.pgm.api.player.MatchPlayer;
+import tc.oc.pgm.util.skin.Skin;
 
 public class Players {
 
@@ -20,18 +24,32 @@ public class Players {
   }
 
   public static boolean shouldReveal(CommandSender viewer, Player other) {
-    return viewer == other
-        || (isVisible(viewer, other)
-            && (Integration.getNick(other) == null
-                || isFriend(viewer, other)
-                || viewer.hasPermission(Permissions.STAFF)));
+    return viewer == other || (isVisible(viewer, other) && shouldRevealNick(viewer, other));
+  }
+
+  public static @Nullable String getEffectiveNick(CommandSender viewer, Player other) {
+    String nick = Integration.getNick(other);
+    return nick == null
+            || viewer == other
+            || isFriend(viewer, other)
+            || viewer.hasPermission(Permissions.STAFF)
+            || Integration.canRevealNick(other, viewer)
+        ? null
+        : nick;
+  }
+
+  public static boolean shouldRevealNick(CommandSender viewer, Player other) {
+    return getEffectiveNick(viewer, other) == null;
   }
 
   public static String getVisibleName(CommandSender viewer, Player other) {
-    String nick = Integration.getNick(other);
-    if (nick == null || isFriend(viewer, other) || viewer.hasPermission(Permissions.STAFF))
-      return other.getName();
-    return nick;
+    String nick = getEffectiveNick(viewer, other);
+    return nick != null ? nick : other.getName();
+  }
+
+  public static Skin getVisibleSkin(CommandSender viewer, Player other) {
+    Skin fake = shouldRevealNick(viewer, other) ? null : Integration.getFakeSkin(other);
+    return fake != null ? fake : PLAYER_UTILS.getPlayerSkin(other);
   }
 
   public static List<String> getPlayerNames(CommandSender sender, String query) {
