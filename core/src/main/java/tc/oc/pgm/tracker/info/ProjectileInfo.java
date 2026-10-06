@@ -6,7 +6,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Location;
 import org.bukkit.Material;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.player.ParticipantState;
 import tc.oc.pgm.api.tracker.info.DamageInfo;
 import tc.oc.pgm.api.tracker.info.PhysicalInfo;
@@ -35,6 +35,10 @@ public class ProjectileInfo implements PhysicalInfo, DamageInfo, RangedInfo {
   @Override
   public @Nullable PhysicalInfo getDamager() {
     return projectile;
+  }
+
+  public boolean hasCustomName() {
+    return customName != null;
   }
 
   public PhysicalInfo getProjectile() {
