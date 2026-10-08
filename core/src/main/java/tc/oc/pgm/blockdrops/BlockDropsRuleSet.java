@@ -61,7 +61,7 @@ public class BlockDropsRuleSet {
       Region.Static staticReg = region.getStatic(match);
       if (Bounds.disjoint(staticReg.getBounds(), region.getBounds())) continue;
 
-      for (BlockVector block : region.getBlockVectors()) {
+      for (BlockVector block : region.getPositions()) {
         if (staticReg.contains(block)) {
           subset.add(rule);
           break;

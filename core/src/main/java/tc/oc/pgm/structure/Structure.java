@@ -1,5 +1,7 @@
 package tc.oc.pgm.structure;
 
+import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
+
 import org.bukkit.Material;
 import org.bukkit.util.BlockVector;
 import tc.oc.pgm.api.feature.Feature;
@@ -13,6 +15,7 @@ public class Structure implements Feature<StructureDefinition> {
   private final StructureDefinition definition;
   private final WorldSnapshot snapshot;
   private final Region region;
+  private final BlockVector origin;
 
   public Structure(StructureDefinition definition, Match match, WorldSnapshot snapshot) {
     this.definition = definition;
@@ -37,6 +40,13 @@ public class Structure implements Feature<StructureDefinition> {
                   : " (set air=\"true\" to capture air, or check its region)"));
     }
 
+    // Regions may extend below the world, the origin must match the lowest layer captured
+    this.origin = region
+        .getBounds()
+        .getBlockMin(
+            NMS_HACKS.getMinWorldHeight(match.getWorld()),
+            NMS_HACKS.getMaxWorldHeight(match.getWorld()));
+
     snapshot.saveRegion(region);
     if (definition.clearSource()) snapshot.removeBlocks(region, new BlockVector(), false);
   }
@@ -60,7 +70,7 @@ public class Structure implements Feature<StructureDefinition> {
   }
 
   public void placeAbsolute(BlockVector vector, boolean update) {
-    vector.subtract(getRegion().getBounds().getBlockMin());
+    vector.subtract(origin);
     place(vector, update);
   }
 }

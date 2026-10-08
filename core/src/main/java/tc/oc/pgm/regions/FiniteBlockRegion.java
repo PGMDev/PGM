@@ -3,6 +3,7 @@ package tc.oc.pgm.regions;
 import static tc.oc.pgm.api.map.MapProtos.REGION_FIX_VERSION;
 
 import com.google.common.base.Joiner;
+import com.google.common.collect.Iterators;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Random;
@@ -91,12 +92,13 @@ public class FiniteBlockRegion implements RegionDefinition.HardStatic {
   }
 
   @Override
-  public Iterator<BlockVector> getBlockVectorIterator() {
-    return positions.iterator();
+  public Iterator<BlockVector> getBlockVectorIterator(int minY, int maxY) {
+    if (bounds.min.getY() >= minY && bounds.max.getY() <= maxY) return positions.iterator();
+    return Iterators.filter(
+        positions.iterator(), pos -> pos.getBlockY() >= minY && pos.getBlockY() < maxY);
   }
 
-  @Override
-  public Iterable<BlockVector> getBlockVectors() {
+  public Iterable<BlockVector> getPositions() {
     return positions;
   }
 

@@ -2,14 +2,14 @@ package tc.oc.pgm.regions;
 
 import com.google.common.collect.Iterators;
 import java.util.Iterator;
-import java.util.function.Supplier;
 import org.bukkit.util.BlockVector;
 import org.bukkit.util.Vector;
 import tc.oc.pgm.api.region.Region;
 import tc.oc.pgm.util.block.BlockVectorSet;
 
 public class Union extends CompositeRegion {
-  private Supplier<Iterator<BlockVector>> iteratorFactory;
+  // Shared by all worlds using this region, must not capture any height limits
+  private IteratorFactory iteratorFactory;
 
   public Union(Region... regions) {
     super(regions);
@@ -58,9 +58,9 @@ public class Union extends CompositeRegion {
   }
 
   @Override
-  public Iterator<BlockVector> getBlockVectorIterator() {
-    if (iteratorFactory == null) iteratorFactory = createIteratorFactory();
-    return iteratorFactory.get();
+  public Iterator<BlockVector> getBlockVectorIterator(int minY, int maxY) {
+    if (iteratorFactory == null) iteratorFactory = createIteratorFactory(minY, maxY);
+    return iteratorFactory.create(minY, maxY);
   }
 
   /**
@@ -75,38 +75,43 @@ public class Union extends CompositeRegion {
    * (non-overlapping children). When children overlap, pgm will pick full-scan or filtered child
    * scan based on how much emptiness exists.
    *
-   * @return A supplier for iterators over the region
+   * @return A factory for iterators over the region, usable with any height limits
    */
-  private Supplier<Iterator<BlockVector>> createIteratorFactory() {
+  private IteratorFactory createIteratorFactory(int minY, int maxY) {
     if (!isStatic()) return this::fullScan;
 
     // Checking all children are disjoint is O(n²), assume overlap and skip the check if too many.
     boolean disjoint = regions.length < 100;
-    var childrenVolume = 0;
+    long childrenVolume = 0;
     for (int i = 0; i < regions.length; i++) {
       var bounds = regions[i].getBounds();
-      childrenVolume += bounds.getBlockVolume();
+      childrenVolume += bounds.getBlockVolume(minY, maxY);
       for (int j = i + 1; disjoint && j < regions.length; j++) {
         if (!Bounds.disjoint(bounds, regions[j].getBounds())) disjoint = false;
       }
     }
 
     if (disjoint) return this::childScan;
-    if (getBounds().getBlockVolume() < childrenVolume * 5) return this::fullScan;
+    if (getBounds().getBlockVolume(minY, maxY) < childrenVolume * 5) return this::fullScan;
 
-    final int sumVolume = childrenVolume;
-    return () -> {
+    final int sumVolume = (int) childrenVolume;
+    return (min, max) -> {
       var visited = new BlockVectorSet(sumVolume);
-      return Iterators.filter(childScan(), visited::add);
+      return Iterators.filter(childScan(min, max), visited::add);
     };
   }
 
-  private Iterator<BlockVector> fullScan() {
-    return Iterators.filter(getBounds().getBlockIterator(), this::contains);
+  private Iterator<BlockVector> fullScan(int minY, int maxY) {
+    return Iterators.filter(getBounds().getBlockIterator(minY, maxY), this::contains);
   }
 
-  private Iterator<BlockVector> childScan() {
+  private Iterator<BlockVector> childScan(int minY, int maxY) {
     return Iterators.concat(Iterators.transform(
-        Iterators.forArray(regions), r -> r.getStatic().getBlockVectorIterator()));
+        Iterators.forArray(regions), r -> r.getStatic().getBlockVectorIterator(minY, maxY)));
+  }
+
+  @FunctionalInterface
+  private interface IteratorFactory {
+    Iterator<BlockVector> create(int minY, int maxY);
   }
 }

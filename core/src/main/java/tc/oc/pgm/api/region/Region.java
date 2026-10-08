@@ -1,5 +1,7 @@
 package tc.oc.pgm.api.region;
 
+import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
+
 import com.google.common.collect.Iterators;
 import java.util.Collection;
 import java.util.Collections;
@@ -54,16 +56,14 @@ public interface Region extends TypedFilter<LocationQuery> {
     }
 
     /**
-     * Iterate over all the blocks inside this region.
+     * Iterate over all the blocks inside this region that are within the given height limits.
      *
+     * @param minY the lowest block height to include
+     * @param maxY the highest block height, exclusive
      * @throws UnsupportedOperationException if the region's blocks are not enumerable
      */
-    default Iterator<BlockVector> getBlockVectorIterator() {
-      return Iterators.filter(this.getBounds().getBlockIterator(), this::contains);
-    }
-
-    default Iterable<BlockVector> getBlockVectors() {
-      return this::getBlockVectorIterator;
+    default Iterator<BlockVector> getBlockVectorIterator(int minY, int maxY) {
+      return Iterators.filter(this.getBounds().getBlockIterator(minY, maxY), this::contains);
     }
 
     @Override
@@ -178,9 +178,15 @@ public interface Region extends TypedFilter<LocationQuery> {
     return contains(query);
   }
 
+  default Iterator<BlockVector> getBlockVectorIterator(World world) {
+    return getStatic(world)
+        .getBlockVectorIterator(
+            NMS_HACKS.getMinWorldHeight(world), NMS_HACKS.getMaxWorldHeight(world));
+  }
+
   default Iterable<Block> getBlocks(World world) {
-    return () -> Iterators.transform(
-        getStatic(world).getBlockVectorIterator(), pos -> BlockVectors.blockAt(world, pos));
+    return () ->
+        Iterators.transform(getBlockVectorIterator(world), pos -> BlockVectors.blockAt(world, pos));
   }
 
   default Stream<ChunkVector> getChunkPositions() {

@@ -80,7 +80,7 @@ public class ControlPointBlockDisplay implements Listener {
       } else {
         COLOR_UTILS.setColor(
             match.getWorld(),
-            this.controllerDisplayRegion.getBlockVectors(),
+            this.controllerDisplayRegion.getPositions(),
             controllingTeam.getDyeColor());
       }
       this.controllingTeam = controllingTeam;
@@ -112,7 +112,7 @@ public class ControlPointBlockDisplay implements Listener {
       SectorRegion sectorRegion =
           new SectorRegion(center.getX(), center.getZ(), 0, (1 - capturingProgress) * 2 * Math.PI);
 
-      for (BlockVector pos : this.progressDisplayRegion.getBlockVectors()) {
+      for (BlockVector pos : this.progressDisplayRegion.getPositions()) {
         if (sectorRegion.contains(pos)) {
           this.setBlock(pos, controllingTeam);
         } else {

@@ -6,7 +6,8 @@ import org.bukkit.util.BlockVector;
 import org.bukkit.util.Vector;
 import tc.oc.pgm.util.block.CuboidBlockIterator;
 
-public class Bounds implements Cloneable {
+@SuppressWarnings("ClassCanBeRecord")
+public class Bounds {
   protected final Vector min;
   protected final Vector max;
 
@@ -35,11 +36,6 @@ public class Bounds implements Cloneable {
 
   public Bounds(Bounds other) {
     this(other.min, other.max);
-  }
-
-  @Override
-  public Bounds clone() {
-    return new Bounds(this);
   }
 
   public static Bounds unbounded() {
@@ -182,66 +178,55 @@ public class Bounds implements Cloneable {
     return Math.ceil(value - 0.5d);
   }
 
-  public BlockVector getBlockMin() {
+  /**
+   * Get the lowest block in these bounds, with its height clamped to the given limits.
+   *
+   * @param minY the lowest block height, inclusive
+   * @param maxY the highest block height, exclusive
+   */
+  public BlockVector getBlockMin(int minY, int maxY) {
     return new BlockVector(
         roundDown(min.getX()) + 0.5d,
-        Math.clamp(roundDown(min.getY()), 0, 255) + 0.5d,
+        Math.clamp(roundDown(min.getY()), minY, maxY) + 0.5d,
         roundDown(min.getZ()) + 0.5d);
   }
 
   public BlockVector getBlockMaxInside() {
     return new BlockVector(
         Math.round(max.getX()) - 0.5d,
-        Math.clamp(Math.round(max.getY()), 1, 255) - 0.5,
+        Math.round(max.getY()) - 0.5d,
         Math.round(max.getZ()) - 0.5d);
   }
 
-  public BlockVector getBlockMaxOutside() {
+  public BlockVector getBlockMaxOutside(int minY, int maxY) {
     return new BlockVector(
         Math.round(max.getX()) + 0.5d,
-        Math.clamp(Math.round(max.getY()), 0, 255) + 0.5d,
+        Math.clamp(Math.round(max.getY()), minY, maxY) + 0.5d,
         Math.round(max.getZ()) + 0.5d);
   }
 
-  public boolean containsBlock(BlockVector v) {
-    BlockVector min = this.getBlockMin();
-    BlockVector max = this.getBlockMaxInside();
-    return min.getBlockX() <= v.getBlockX()
-        && v.getBlockX() <= max.getBlockX()
-        && min.getBlockY() <= v.getBlockY()
-        && v.getBlockY() <= max.getBlockY()
-        && min.getBlockZ() <= v.getBlockZ()
-        && v.getBlockZ() <= max.getBlockZ();
+  public BlockVector getBlockSize(int minY, int maxY) {
+    return this.getBlockMaxOutside(minY, maxY)
+        .subtract(this.getBlockMin(minY, maxY))
+        .toBlockVector();
   }
 
-  public BlockVector getBlockSize() {
-    return this.getBlockMaxOutside().subtract(this.getBlockMin()).toBlockVector();
-  }
-
-  public int getBlockVolume() {
-    BlockVector size = this.getBlockSize();
+  public int getBlockVolume(int minY, int maxY) {
+    BlockVector size = this.getBlockSize(minY, maxY);
     return (int) (size.getX() * size.getY() * size.getZ());
   }
 
-  public BlockVector getRandomBlock(Random random) {
-    BlockVector min = this.getBlockMin();
-    BlockVector size = this.getBlockSize();
-    return new BlockVector(
-        min.getX() + random.nextInt(size.getBlockX()),
-        min.getY() + random.nextInt(size.getBlockY()),
-        min.getZ() + random.nextInt(size.getBlockZ()));
-  }
-
-  /** Iterate over all the block locations within these bounds, in Z-major order. */
-  public Iterator<BlockVector> getBlockIterator() {
+  /**
+   * Iterate over all the block locations within these bounds, in Z-major order.
+   *
+   * @param minY the lowest block height to include
+   * @param maxY the highest block height, exclusive
+   */
+  public Iterator<BlockVector> getBlockIterator(int minY, int maxY) {
     if (!this.isBlockFinite()) {
       throw new UnsupportedOperationException("Cannot get all blocks from an infinite region");
     }
-    return new CuboidBlockIterator(getBlockMin(), getBlockMaxOutside());
-  }
-
-  public Iterable<BlockVector> getBlocks() {
-    return this::getBlockIterator;
+    return new CuboidBlockIterator(getBlockMin(minY, maxY), getBlockMaxOutside(minY, maxY));
   }
 
   @Override
