@@ -411,6 +411,16 @@ public class ModernNMSHacks implements NMSHacks {
   }
 
   @Override
+  public int getMinWorldHeight(World world) {
+    return world.getMinHeight();
+  }
+
+  @Override
+  public int getMaxWorldHeight(World world) {
+    return world.getMaxHeight();
+  }
+
+  @Override
   public int allocateEntityId() {
     return Bukkit.getUnsafe().nextEntityId();
   }
