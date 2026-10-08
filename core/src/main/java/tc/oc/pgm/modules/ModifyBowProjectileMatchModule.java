@@ -78,16 +78,15 @@ public class ModifyBowProjectileMatchModule implements MatchModule, Listener {
       newProjectile.setFallDistance(oldEntity.getFallDistance());
       newProjectile.setFireTicks(oldEntity.getFireTicks());
 
-      if (newProjectile instanceof Projectile) {
-        ((Projectile) newProjectile).setShooter(oldEntity.getShooter());
-        ((Projectile) newProjectile).setBounce(oldEntity.doesBounce());
+      if (newProjectile instanceof Projectile projectile) {
+        projectile.setShooter(oldEntity.getShooter());
       }
 
       // Save some special properties of Arrows
       if (oldEntity instanceof Arrow arrow) {
         newProjectile.setMetadata("critical", new FixedMetadataValue(plugin, arrow.isCritical()));
         newProjectile.setMetadata(
-            "knockback", new FixedMetadataValue(plugin, arrow.getKnockbackStrength()));
+            "knockback", new FixedMetadataValue(plugin, MISC_UTILS.getArrowKnockback(arrow)));
         newProjectile.setMetadata(
             "damage", new FixedMetadataValue(plugin, MISC_UTILS.getArrowDamage(arrow)));
       }
@@ -128,13 +127,15 @@ public class ModifyBowProjectileMatchModule implements MatchModule, Listener {
           Vector projectileVelocity = projectile.getVelocity();
           double horizontalSpeed = Math.sqrt(projectileVelocity.getX() * projectileVelocity.getX()
               + projectileVelocity.getZ() * projectileVelocity.getZ());
-          Vector velocity = event.getEntity().getVelocity();
-          velocity.setX(
-              velocity.getX() + projectileVelocity.getX() * knockback * 0.6 / horizontalSpeed);
-          velocity.setY(velocity.getY() + 0.1);
-          velocity.setZ(
-              velocity.getZ() + projectileVelocity.getZ() * knockback * 0.6 / horizontalSpeed);
-          event.getEntity().setVelocity(velocity);
+          if (horizontalSpeed > 0) {
+            Vector velocity = event.getEntity().getVelocity();
+            velocity.setX(
+                velocity.getX() + projectileVelocity.getX() * knockback * 0.6 / horizontalSpeed);
+            velocity.setY(velocity.getY() + 0.1);
+            velocity.setZ(
+                velocity.getZ() + projectileVelocity.getZ() * knockback * 0.6 / horizontalSpeed);
+            event.getEntity().setVelocity(velocity);
+          }
         }
 
         // If the projectile is not an arrow, play an impact sound.
