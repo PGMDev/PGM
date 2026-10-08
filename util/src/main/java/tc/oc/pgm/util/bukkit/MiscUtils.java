@@ -53,6 +53,8 @@ public interface MiscUtils {
 
   int getArrowKnockback(Arrow arrow);
 
+  boolean isArrow(Class<? extends Entity> entityClass);
+
   int getWorldDataVersion(Path levelDat);
 
   List<File> getWorldDirectories();

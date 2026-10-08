@@ -97,6 +97,11 @@ public class SpMiscUtil implements MiscUtils {
   }
 
   @Override
+  public boolean isArrow(Class<? extends Entity> entityClass) {
+    return Arrow.class.isAssignableFrom(entityClass);
+  }
+
+  @Override
   public int getWorldDataVersion(Path levelDat) {
     try {
       var dataTag = NBTCompressedStreamTools.a(Files.newInputStream(levelDat)).getCompound("Data");
