@@ -92,6 +92,11 @@ public class SpMiscUtil implements MiscUtils {
   }
 
   @Override
+  public int getArrowKnockback(Arrow arrow) {
+    return arrow.getKnockbackStrength();
+  }
+
+  @Override
   public int getWorldDataVersion(Path levelDat) {
     try {
       var dataTag = NBTCompressedStreamTools.a(Files.newInputStream(levelDat)).getCompound("Data");

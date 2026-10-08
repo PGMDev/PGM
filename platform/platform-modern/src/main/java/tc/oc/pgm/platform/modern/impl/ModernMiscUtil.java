@@ -90,6 +90,13 @@ public class ModernMiscUtil implements MiscUtils {
   }
 
   @Override
+  public int getArrowKnockback(Arrow arrow) {
+    // Knockback is a function of the firing weapon, the arrow itself always reports 0
+    ItemStack weapon = arrow.getWeapon();
+    return weapon == null ? 0 : weapon.getEnchantmentLevel(Enchantment.PUNCH);
+  }
+
+  @Override
   public int getWorldDataVersion(Path levelDat) {
     // Constant from LevelStorageSource, sounds way too high (104mb) but better than unbounded
     long MAX_HEAP = 104857600L;

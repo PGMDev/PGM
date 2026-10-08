@@ -51,6 +51,8 @@ public interface MiscUtils {
 
   double getArrowDamage(Arrow arrow);
 
+  int getArrowKnockback(Arrow arrow);
+
   int getWorldDataVersion(Path levelDat);
 
   List<File> getWorldDirectories();
