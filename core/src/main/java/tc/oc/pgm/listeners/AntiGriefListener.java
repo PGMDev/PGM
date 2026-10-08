@@ -33,6 +33,7 @@ import tc.oc.pgm.tnt.TNTMatchModule;
 import tc.oc.pgm.tracker.Trackers;
 import tc.oc.pgm.util.bukkit.Sounds;
 import tc.oc.pgm.util.event.player.PlayerAttackEntityEvent;
+import tc.oc.pgm.util.inventory.InventoryUtils;
 import tc.oc.pgm.util.material.Materials;
 import tc.oc.pgm.util.named.NameStyle;
 import tc.oc.pgm.util.text.MinecraftComponent;
@@ -52,7 +53,7 @@ public class AntiGriefListener implements Listener {
 
   @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   public void rightClickDefuse(final PlayerInteractEntityEvent event) {
-    ItemStack hand = event.getPlayer().getItemInHand();
+    ItemStack hand = InventoryUtils.getUsedItem(event);
     if (hand == null || hand.getType() != DEFUSE_ITEM) return;
 
     this.participantDefuse(event.getPlayer(), event.getRightClicked());
@@ -124,7 +125,7 @@ public class AntiGriefListener implements Listener {
 
   @EventHandler(priority = EventPriority.HIGHEST)
   public void checkDefuse(final PlayerInteractEvent event) {
-    ItemStack hand = event.getPlayer().getItemInHand();
+    ItemStack hand = event.getItem();
     if (hand == null || hand.getType() != DEFUSE_ITEM) return;
 
     MatchPlayer clicker = this.mm.getPlayer(event.getPlayer());

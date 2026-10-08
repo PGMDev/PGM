@@ -1,6 +1,7 @@
 package tc.oc.pgm.regions;
 
 import static tc.oc.pgm.api.map.MapProtos.REGION_PRIORITY_VERSION;
+import static tc.oc.pgm.util.inventory.InventoryUtils.INVENTORY_UTILS;
 import static tc.oc.pgm.util.material.MaterialUtils.MATERIAL_UTILS;
 import static tc.oc.pgm.util.nms.Packets.PLAYERS;
 
@@ -27,6 +28,7 @@ import org.bukkit.event.hanging.HangingPlaceEvent;
 import org.bukkit.event.player.PlayerBucketEmptyEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.event.BlockTransformEvent;
 import tc.oc.pgm.api.filter.Filter.QueryResponse;
@@ -335,7 +337,8 @@ public class RegionMatchModule implements MatchModule, Listener {
           pie.setUseItemInHand(Event.Result.ALLOW);
           pie.setUseInteractedBlock(Event.Result.DENY);
 
-          if (rfa.message != null) {
+          // Clients may click once per hand, only warn once
+          if (rfa.message != null && INVENTORY_UTILS.getUsedHand(pie) == EquipmentSlot.HAND) {
             player.sendWarning(rfa.message);
           }
         }
