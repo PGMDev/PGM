@@ -23,6 +23,7 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.Event;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
@@ -175,6 +176,12 @@ public final class InventoryUtils {
 
   public static boolean isOffHand(Event event) {
     return INVENTORY_UTILS.getUsedHand(event) != EquipmentSlot.HAND;
+  }
+
+  public static @Nullable Slot getSwappedSlot(InventoryClickEvent event) {
+    // Off-hand swaps have no hotbar button
+    int button = event.getHotbarButton();
+    return button >= 0 ? Slot.Hotbar.forIndex(button) : Slot.OffHand.offHand().orElse(null);
   }
 
   public static void consumeItem(PlayerEvent event) {

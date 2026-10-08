@@ -31,6 +31,7 @@ import tc.oc.pgm.kits.tag.Grenade;
 import tc.oc.pgm.kits.tag.ItemTags;
 import tc.oc.pgm.util.event.ItemTransferEvent;
 import tc.oc.pgm.util.event.PlayerItemTransferEvent;
+import tc.oc.pgm.util.inventory.InventoryUtils;
 import tc.oc.pgm.util.inventory.Slot;
 
 @ListenerScope(MatchScope.RUNNING)
@@ -98,10 +99,9 @@ public class KitMatchModule implements MatchModule, Listener {
     switch (event.getAction()) {
       case HOTBAR_SWAP:
       case HOTBAR_MOVE_AND_READD:
-        Slot slot = Slot.Hotbar.forIndex(event.getHotbarButton());
+        Slot slot = InventoryUtils.getSwappedSlot(event);
         if (slot == null) return;
-        ItemStack item = event.getWhoClicked().getInventory().getItem(slot.getIndex());
-        if (isLocked(item)) break;
+        if (isLocked(slot.getItem(event.getWhoClicked().getInventory()))) break;
 
       case PICKUP_ALL:
       case PICKUP_HALF:
