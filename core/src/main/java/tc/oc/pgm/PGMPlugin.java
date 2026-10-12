@@ -278,16 +278,36 @@ public class PGMPlugin extends JavaPlugin implements PGM, Listener {
 
   @Override
   public void onDisable() {
-    if (tablistResizerEnabled) {
-      TablistResizer.unregisterListener();
-      tablistResizerEnabled = false;
+    disableStep("tab manager", () -> {
+      if (matchTabManager != null) matchTabManager.disable();
+    });
+    disableStep("matches", () -> {
+      if (matchManager != null) matchManager.getMatches().forEachRemaining(Match::unload);
+    });
+    disableStep("tablist resizer", () -> {
+      if (tablistResizerEnabled) {
+        TablistResizer.unregisterListener();
+        tablistResizerEnabled = false;
+      }
+    });
+    disableStep("platform", Platform.MANIFEST::onDisable);
+    disableStep("executor", () -> {
+      if (executorService != null) executorService.shutdown();
+    });
+    disableStep("async executor", () -> {
+      if (asyncExecutorService != null) asyncExecutorService.shutdown();
+    });
+    disableStep("datastore", () -> {
+      if (datastore != null) datastore.close();
+    });
+  }
+
+  private void disableStep(String name, Runnable step) {
+    try {
+      step.run();
+    } catch (Throwable t) {
+      getLogger().log(Level.SEVERE, "Failed to disable " + name, t);
     }
-    Platform.MANIFEST.onDisable();
-    if (matchTabManager != null) matchTabManager.disable();
-    if (matchManager != null) matchManager.getMatches().forEachRemaining(Match::unload);
-    if (executorService != null) executorService.shutdown();
-    if (asyncExecutorService != null) asyncExecutorService.shutdown();
-    if (datastore != null) datastore.close();
   }
 
   @Override
