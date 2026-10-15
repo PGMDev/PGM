@@ -65,7 +65,7 @@ public class PlayerTabEntry extends DynamicTabEntry {
     super(randomUUIDVersion2SameDefaultSkin(player.getUniqueId()));
     this.player = player;
     this.invalidateSkin();
-    this.spareEntityId = NMS_HACKS.allocateEntityId();
+    this.spareEntityId = NMS_HACKS.allocateEntityId(player.getWorld());
   }
 
   @Override

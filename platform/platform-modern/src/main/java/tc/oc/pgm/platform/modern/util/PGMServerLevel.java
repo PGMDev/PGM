@@ -72,7 +72,7 @@ public class PGMServerLevel extends ServerLevel {
   @Override
   public @Nullable MapItemSavedData getMapData(final MapId id) {
     // Paper start - Call missing map initialize event and set id
-    final SavedDataStorage storage = getDataStorage();
+    final SavedDataStorage storage = getDataStorage(); // PGM: world-level storage
 
     final Optional<net.minecraft.world.level.saveddata.SavedData> cacheEntry =
         storage.cache.get(MapItemSavedData.type(id));
@@ -99,13 +99,10 @@ public class PGMServerLevel extends ServerLevel {
 
   @Override
   public void setMapData(final MapId id, final MapItemSavedData data) {
-    // CraftBukkit start
-    data.id = id;
-    org.bukkit.event.server.MapInitializeEvent event =
-        new org.bukkit.event.server.MapInitializeEvent(data.mapView);
-    event.callEvent();
-    // CraftBukkit end
-    getDataStorage().set(MapItemSavedData.type(id), data);
+    data.id = id; // CraftBukkit
+    getDataStorage().set(MapItemSavedData.type(id), data); // PGM: world-level storage
+    // Paper - Call after the map is registered, so getting the map in a listener returns it
+    new org.bukkit.event.server.MapInitializeEvent(data.mapView).callEvent(); // CraftBukkit
   }
 
   @Override
