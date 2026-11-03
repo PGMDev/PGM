@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Collection;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.map.exception.MapMissingException;
 import tc.oc.pgm.api.map.includes.MapInclude;
 import tc.oc.pgm.map.source.MapRoot;
@@ -41,9 +42,11 @@ public interface MapSource {
    *
    * @param folder subfolder to download, null for parent
    * @param dir An existent, but empty directory.
+   * @param files Paths of the files and folders to download, skipping any the map does not have.
    * @throws MapMissingException If an error occurs while creating the files.
    */
-  void downloadTo(String folder, File dir) throws MapMissingException;
+  void downloadTo(@Nullable String folder, File dir, Collection<String> files)
+      throws MapMissingException;
 
   /**
    * Get an {@link InputStream} of the map's xml document.
