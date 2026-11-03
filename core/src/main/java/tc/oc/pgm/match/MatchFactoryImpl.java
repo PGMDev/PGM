@@ -7,6 +7,7 @@ import static tc.oc.pgm.util.world.WorldStorage.WORLD_STORAGE;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Range;
 import java.io.File;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -42,6 +43,7 @@ import tc.oc.pgm.util.text.TextException;
 import tc.oc.pgm.util.text.TextParser;
 import tc.oc.pgm.util.text.TextTranslations;
 import tc.oc.pgm.util.world.WorldCreationInfo;
+import tc.oc.pgm.util.world.WorldFormat;
 
 public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
   private static final AtomicLong counter = new AtomicLong();
@@ -222,26 +224,28 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
       this.map = assertNotNull(map);
     }
 
-    private File getDirectory() {
-      if (dir == null) {
-        dir = new File(
-            PGM.get().getServer().getWorldContainer().getAbsoluteFile(),
-            Match.WORLD_PREFIX + counter.getAndIncrement());
-      }
-      return dir;
-    }
-
     private InitWorldStage advanceSync() throws MapMissingException {
-      FileUtils.delete(getDirectory()); // Always ensure the directory is empty first
+      final String worldFolder = map.getInfo().getWorldFolder();
+      final Path sourceDir = map.getInfo().getSource().getAbsoluteDir();
+      final Path worldDir = worldFolder != null ? sourceDir.resolve(worldFolder) : sourceDir;
 
-      final File dir = getDirectory();
+      if (!WORLD_STORAGE.isWorldSupported(worldDir)) {
+        throw new MapMissingException(
+            worldDir.toString(), "World format or version is not supported by this server");
+      }
+
+      final String worldName = Match.WORLD_PREFIX + counter.getAndIncrement();
+      final WorldFormat format = WorldFormat.detect(worldDir);
+      dir = WORLD_STORAGE.getWorldDirectory(worldName, format);
+      FileUtils.delete(dir); // Always ensure the directory is empty first
+
       if (dir.mkdirs()) {
-        map.getInfo().getSource().downloadTo(map.getInfo().getWorldFolder(), dir);
+        map.getInfo().getSource().downloadTo(worldFolder, dir, format.getFiles());
       } else {
         throw new MapMissingException(dir.getPath(), "Unable to mkdirs world directory");
       }
 
-      return new InitWorldStage(map, dir.getName());
+      return new InitWorldStage(map, worldName, format);
     }
 
     @Override
@@ -251,21 +255,26 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
 
     @Override
     public void revert() {
-      FileUtils.delete(getDirectory());
+      runMainThread(() -> {
+        if (dir != null) FileUtils.delete(dir);
+        return null;
+      });
     }
   }
 
   /** Stage #3: initializes the {@link World} on the main thread. */
-  private record InitWorldStage(MapContext map, String worldName) implements Stage, Revertable {
-    private InitWorldStage(MapContext map, String worldName) {
+  private record InitWorldStage(MapContext map, String worldName, WorldFormat format)
+      implements Stage, Revertable {
+    private InitWorldStage(MapContext map, String worldName, WorldFormat format) {
       this.map = assertNotNull(map);
       this.worldName = assertNotNull(worldName);
+      this.format = assertNotNull(format);
     }
 
     private Stage advanceSync() throws IllegalStateException {
       final WorldInfo info = map.getInfo().getWorld();
       final World world = WORLD_STORAGE.createWorld(new WorldCreationInfo(
-          worldName, info.getEnvironment(), info.hasTerrain(), info.getSeed()));
+          worldName, info.getEnvironment(), info.hasTerrain(), info.getSeed(), format));
 
       if (world == null) throw new IllegalStateException("Unable to load a null world");
 

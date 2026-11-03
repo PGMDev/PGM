@@ -390,6 +390,7 @@ public class MapInfoImpl implements MapInfo {
     private final boolean customId;
     private final String world;
     private final Range<Version> serverVersions;
+    private final boolean worldSupported;
 
     public VariantData(Element root, @Nullable Element el) throws InvalidXMLException {
       String name = assertNotNull(Node.fromRequiredChildOrAttr(root, "name").getValueNormalize());
@@ -429,6 +430,7 @@ public class MapInfoImpl implements MapInfo {
           fallback(minVer, maxVer),
           parseOrInferMinimumVersion(worldDir, minVer),
           XMLUtils.parseSemanticVersion(maxVer));
+      this.worldSupported = WORLD_STORAGE.isWorldSupported(worldDir);
     }
 
     static <T> T fallback(T obj, T fallback) {
@@ -463,6 +465,11 @@ public class MapInfoImpl implements MapInfo {
     @Override
     public Range<Version> getServerVersions() {
       return serverVersions;
+    }
+
+    @Override
+    public boolean isServerSupported() {
+      return worldSupported && VariantInfo.super.isServerSupported();
     }
 
     @Nullable
