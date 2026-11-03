@@ -1,8 +1,8 @@
 package tc.oc.pgm.match;
 
 import static tc.oc.pgm.util.Assert.assertNotNull;
-import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
 import static tc.oc.pgm.util.nms.Packets.TAB_PACKETS;
+import static tc.oc.pgm.util.world.WorldStorage.WORLD_STORAGE;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Range;
@@ -41,6 +41,7 @@ import tc.oc.pgm.util.FileUtils;
 import tc.oc.pgm.util.text.TextException;
 import tc.oc.pgm.util.text.TextParser;
 import tc.oc.pgm.util.text.TextTranslations;
+import tc.oc.pgm.util.world.WorldCreationInfo;
 
 public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
   private static final AtomicLong counter = new AtomicLong();
@@ -263,8 +264,8 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
 
     private Stage advanceSync() throws IllegalStateException {
       final WorldInfo info = map.getInfo().getWorld();
-      final World world = NMS_HACKS.createWorld(
-          worldName, info.getEnvironment(), info.hasTerrain(), info.getSeed());
+      final World world = WORLD_STORAGE.createWorld(new WorldCreationInfo(
+          worldName, info.getEnvironment(), info.hasTerrain(), info.getSeed()));
 
       if (world == null) throw new IllegalStateException("Unable to load a null world");
 
