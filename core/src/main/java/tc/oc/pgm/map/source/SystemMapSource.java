@@ -127,13 +127,14 @@ class SystemMapSource implements MapSource {
 
   @Override
   public int hashCode() {
-    return Objects.hash(dir, variant);
+    return Objects.hash(getAbsoluteDir(), variant);
   }
 
   @Override
   public boolean equals(Object obj) {
     if (!(obj instanceof SystemMapSource other)) return false;
-    return dir.equals(other.dir) && Objects.equals(variant, other.variant);
+    return getAbsoluteDir().equals(other.getAbsoluteDir())
+        && Objects.equals(variant, other.variant);
   }
 
   @Override

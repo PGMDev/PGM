@@ -6,7 +6,7 @@ import static net.kyori.adventure.text.event.ClickEvent.runCommand;
 import static net.kyori.adventure.text.event.HoverEvent.showText;
 import static tc.oc.pgm.api.map.MapSource.DEFAULT_VARIANT;
 import static tc.oc.pgm.util.Assert.assertNotNull;
-import static tc.oc.pgm.util.bukkit.MiscUtils.MISC_UTILS;
+import static tc.oc.pgm.util.world.WorldStorage.WORLD_STORAGE;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
@@ -43,6 +43,7 @@ import tc.oc.pgm.api.map.MapTag;
 import tc.oc.pgm.api.map.Phase;
 import tc.oc.pgm.api.map.VariantInfo;
 import tc.oc.pgm.api.map.WorldInfo;
+import tc.oc.pgm.api.map.exception.MapMissingException;
 import tc.oc.pgm.ffa.FreeForAllModule;
 import tc.oc.pgm.map.contrib.PlayerContributor;
 import tc.oc.pgm.map.contrib.PseudonymContributor;
@@ -91,12 +92,15 @@ public class MapInfoImpl implements MapInfo {
   protected SoftReference<MapContext> context = null;
 
   public MapInfoImpl(MapSource source, @Nullable Map<String, VariantInfo> variants, Element root)
-      throws InvalidXMLException {
+      throws InvalidXMLException, MapMissingException {
     this.source = source;
     this.variants = variants == null ? createVariantMap(root) : variants;
     this.variant = this.variants.get(source.getVariantId());
 
-    if (variant == null) throw new InvalidXMLException("Could not find variant definition", root);
+    if (variant == null) {
+      throw new MapMissingException(
+          source.getId(), "Variant " + source.getVariantId() + " is no longer defined");
+    }
 
     this.normalizedName = StringUtils.normalize(variant.getName());
 
@@ -419,12 +423,14 @@ public class MapInfoImpl implements MapInfo {
         minVer = fallback(Node.fromAttr(el, "min-server-version"), minVer);
         maxVer = fallback(Node.fromAttr(el, "max-server-version"), maxVer);
       }
+      // The root's min also covers variants that use the root's world
+      Node ownMinVer = world == null ? minVer : Node.fromAttr(el, "min-server-version");
       this.customId = slug != null;
       this.mapId = assertNotNull(slug != null ? slug : StringUtils.slugify(mapName));
 
       this.serverVersions = XMLUtils.parseClosedRange(
           fallback(minVer, maxVer),
-          parseOrInferMinimumVersion(source, minVer),
+          parseOrInferMinimumVersion(source, minVer, ownMinVer != null),
           XMLUtils.parseSemanticVersion(maxVer));
     }
 
@@ -463,17 +469,19 @@ public class MapInfoImpl implements MapInfo {
     }
 
     @Nullable
-    private Version parseOrInferMinimumVersion(MapSource source, @Nullable Node minVer)
-        throws InvalidXMLException {
-      if (minVer != null) return XMLUtils.parseSemanticVersion(minVer);
-      /* Infer the map version from the DataVersion field in level.dat. If 1.13+, set that as
-      the min version to avoid legacy servers crashing when loading the chunks. */
+    private Version parseOrInferMinimumVersion(
+        MapSource source, @Nullable Node minVer, boolean ownMin) throws InvalidXMLException {
+      Version declared = XMLUtils.parseSemanticVersion(minVer);
+      if (ownMin) return declared;
+      /* Infer the map version from the DataVersion field in level.dat. If 1.13+, raise the min
+      version to it to avoid legacy servers crashing when loading the chunks. */
       var sourceDir = source.getAbsoluteDir();
-      var levelDat = (world != null ? sourceDir.resolve(world) : sourceDir).resolve("level.dat");
+      var worldDir = world != null ? sourceDir.resolve(world) : sourceDir;
 
-      var mapDataVersion = MISC_UTILS.getWorldDataVersion(levelDat);
-      if (mapDataVersion >= DataVersions.V1_13) return VERSION_1_13;
-      return null;
+      var mapDataVersion = WORLD_STORAGE.getWorldDataVersion(worldDir);
+      if (mapDataVersion >= DataVersions.V1_13
+          && (declared == null || declared.isOlderThan(VERSION_1_13))) return VERSION_1_13;
+      return declared;
     }
   }
 }

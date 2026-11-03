@@ -33,7 +33,8 @@ public final class FileUtils {
   private static void copyDirectory(File source, File destination) throws IOException {
     destination.mkdirs();
 
-    File[] files = source.listFiles();
+    final File[] files = source.listFiles();
+    if (files == null) throw new IOException("Unable to list " + source);
 
     for (File file : files) {
       if (file.isDirectory()) {
@@ -49,10 +50,9 @@ public final class FileUtils {
   }
 
   public static void delete(File f) {
-    if (f.isDirectory()) {
-      for (File c : f.listFiles()) {
-        delete(c);
-      }
+    final File[] children = f.listFiles();
+    if (children != null) {
+      for (File c : children) delete(c);
     }
 
     f.delete();

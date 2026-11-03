@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -41,6 +42,9 @@ public class MatchManagerImpl implements MatchManager, Listener {
   // This assumption works well when PGM is the only thing running on a server,
   // but when mixed with other plugins/worlds may prove to be problematic.
   private final boolean unloadNonMatches;
+
+  private static final int DESTROY_ATTEMPTS = 3;
+  private static final long MIN_RETRY_DELAY_SECS = 5;
 
   // Number of seconds to wait before destroying a previously unloaded match.
   // If not specified, defaults to 1/2 of the start time.
@@ -86,18 +90,34 @@ public class MatchManagerImpl implements MatchManager, Listener {
     final Match match = event.getMatch();
 
     matchById.remove(assertNotNull(match).getId());
-    matchByWorld.remove(assertNotNull(match.getWorld()).getName());
+    final String worldName = assertNotNull(match.getWorld()).getName();
+    matchByWorld.remove(worldName);
 
     PGM.get()
         .getExecutor()
-        .schedule(
-            () -> {
-              match.destroy();
-              logger.info(
-                  "Unloaded match-" + match.getId() + " (" + match.getMap().getId() + ")");
-            },
-            destroyDelaySecs,
-            TimeUnit.SECONDS);
+        .schedule(() -> destroyMatch(match, worldName, 1), destroyDelaySecs, TimeUnit.SECONDS);
+  }
+
+  private void destroyMatch(Match match, String worldName, int attempt) {
+    try {
+      match.destroy();
+    } catch (Exception e) {
+      logger.log(Level.SEVERE, "Unable to destroy match-" + match.getId(), e);
+    }
+    if (PGM.get().getServer().getWorld(worldName) == null) {
+      logger.info("Unloaded match-" + match.getId() + " (" + match.getMap().getId() + ")");
+    } else if (attempt < DESTROY_ATTEMPTS) {
+      // Something kept the world loaded, such as a player still in it
+      PGM.get()
+          .getExecutor()
+          .schedule(
+              () -> destroyMatch(match, worldName, attempt + 1),
+              Math.max(destroyDelaySecs, MIN_RETRY_DELAY_SECS),
+              TimeUnit.SECONDS);
+    } else {
+      logger.severe("Unable to unload " + worldName
+          + " (this can cause memory leaks!), its files will be deleted on the next startup");
+    }
   }
 
   private void onNonMatchUnload(World world) {
