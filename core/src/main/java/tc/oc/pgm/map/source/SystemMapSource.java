@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
@@ -27,6 +28,7 @@ class SystemMapSource implements MapSource {
   private final String variant;
   private final AtomicLong lastRead;
   private final Set<MapInclude> storedIncludes;
+  private volatile Map<Path, Long> worldFiles = Map.of();
 
   public SystemMapSource(MapRoot root, Path dir, @Nullable String variant) {
     this.root = assertNotNull(root);
@@ -79,11 +81,15 @@ class SystemMapSource implements MapSource {
   }
 
   @Override
-  public void downloadTo(String worldDir, File dst) throws MapMissingException {
+  public void downloadTo(@Nullable String worldDir, File dst, Collection<String> files)
+      throws MapMissingException {
     final File src = getDirectory(worldDir);
     try {
-      FileUtils.copy(src, dst, true);
-    } catch (IOException e) {
+      for (String file : files) {
+        final File source = new File(src, file);
+        if (source.exists()) FileUtils.copy(source, new File(dst, file), true);
+      }
+    } catch (IOException | IllegalArgumentException e) {
       throw new MapMissingException(dir.toString(), "Unable to copy map folder", e);
     }
   }
@@ -110,6 +116,10 @@ class SystemMapSource implements MapSource {
 
     for (MapInclude include : storedIncludes) {
       if (include.getLastModified() > read) return true;
+    }
+
+    for (var world : worldFiles.entrySet()) {
+      if (world.getKey().toFile().lastModified() != world.getValue()) return true;
     }
     return false;
   }
@@ -152,6 +162,11 @@ class SystemMapSource implements MapSource {
   public void setIncludes(Collection<MapInclude> includes) {
     this.storedIncludes.clear();
     this.storedIncludes.addAll(includes);
+  }
+
+  @Override
+  public void setWorldFiles(Map<Path, Long> files) {
+    this.worldFiles = Map.copyOf(files);
   }
 
   @Override

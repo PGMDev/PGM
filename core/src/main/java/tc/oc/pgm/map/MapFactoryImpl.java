@@ -84,9 +84,17 @@ public class MapFactoryImpl extends ModuleGraph<MapModule<?>, MapModuleFactory<?
       document = MapFilePreprocessor.getDocument(source, includes);
 
       info = new MapInfoImpl(source, variants, document.getRootElement());
+      source.setWorldFiles(info.getWorldFiles());
 
       // We're not loading this map, return a dummy map context to allow variants to load, if needed
       if (!info.isServerSupported()) {
+        final String reason = info.getWorldSkipReason();
+        if (reason != null) {
+          final String message = "Skipping, as " + reason;
+          // Unreadable worlds are likely broken, others just don't support this server
+          final Level level = info.isWorldReadable() ? Level.FINE : Level.INFO;
+          logger.log(level, message, new MapException(source.getId(), message));
+        }
         return new MapContextImpl(info, List.of());
       }
 

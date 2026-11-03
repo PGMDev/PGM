@@ -1,13 +1,15 @@
 package tc.oc.pgm.platform.modern.util;
 
-import static tc.oc.pgm.util.world.WorldStorage.WORLD_STORAGE;
-
 import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.Dynamic;
 import io.papermc.paper.FeatureHooks;
 import io.papermc.paper.world.PaperWorldLoader;
 import io.papermc.paper.world.migration.WorldFolderMigration;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
 import java.util.OptionalLong;
 import java.util.logging.Level;
 import net.minecraft.core.RegistryAccess;
@@ -21,6 +23,7 @@ import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.worldupdate.UpgradeProgress;
 import net.minecraft.world.level.biome.BiomeManager;
 import net.minecraft.world.level.dimension.LevelStem;
+import net.minecraft.world.level.levelgen.WorldDimensions;
 import net.minecraft.world.level.levelgen.WorldGenSettings;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
@@ -43,16 +46,30 @@ import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.util.DataVersions;
 import tc.oc.pgm.util.chunk.NullChunkGenerator;
 import tc.oc.pgm.util.world.WorldCreationInfo;
+import tc.oc.pgm.util.world.WorldFormat;
 
 public abstract class ModernWorldLoader {
+
+  /** Saved data that should never be inherited from a map */
+  public static final List<String> DISCARDED_FILES = List.of(
+      "data/minecraft/chunk_tickets.dat",
+      "data/minecraft/ender_dragon_fight.dat",
+      "data/minecraft/raids.dat",
+      "data/minecraft/scheduled_events.dat",
+      "data/minecraft/wandering_trader.dat",
+      "data/paper/metadata.dat",
+      "data/paper/persistent_data_container.dat");
 
   public static @Nullable World createWorld(WorldCreationInfo info) {
     boolean terrain = info.terrain();
     try {
-      return createWorld(new WorldCreator(info.name())
-          .environment(info.environment())
-          .generator(terrain ? null : NullChunkGenerator.INSTANCE)
-          .seed(terrain ? info.seed() : 0));
+      return createWorld(
+          new WorldCreator(info.name())
+              .environment(info.environment())
+              .generator(terrain ? null : NullChunkGenerator.INSTANCE)
+              .seed(terrain ? info.seed() : 0),
+          info.format(),
+          info.dataVersion());
     } catch (Throwable t) {
       PGM.get().getLogger().log(Level.SEVERE, "Failed to create world " + info.name(), t);
       return null;
@@ -60,7 +77,8 @@ public abstract class ModernWorldLoader {
   }
 
   /** {@link org.bukkit.craftbukkit.CraftServer#createWorld}, with changes marked {@code PGM:} */
-  private static @Nullable World createWorld(@NonNull WorldCreator creator) {
+  private static @Nullable World createWorld(
+      @NonNull WorldCreator creator, WorldFormat format, int dataVersion) {
     var server = (CraftServer) Bukkit.getServer();
     var console = server.getServer(); // NMS server
 
@@ -110,13 +128,9 @@ public abstract class ModernWorldLoader {
       throw new IllegalStateException("Missing configured level stem " + actualDimension);
     }
 
-    // PGM: We need to read data version from level.dat pre-migration
-    int dataVersion =
-        WORLD_STORAGE.getWorldDataVersion(server.getWorldContainer().toPath().resolve(name));
-
     // PGM: migrate in prepareWorld, which also recovers legacy world gen settings
     WorldGenSettings legacyWorldGenSettings =
-        prepareWorld(server, name, actualDimension, dimensionKey);
+        prepareWorld(server, name, format, actualDimension, dimensionKey);
 
     PaperWorldLoader.LoadedWorldData loadedWorldData =
         PaperWorldLoader.loadWorldData(console, dimensionKey, name);
@@ -150,7 +164,9 @@ public abstract class ModernWorldLoader {
     }
 
     // PGM: replace dimension type for legacy worlds
-    if (dataVersion < DataVersions.V1_18_EXP_1 && actualDimension == LevelStem.OVERWORLD) {
+    boolean legacyOverworld =
+        needsLegacyOverworld(format, dataVersion) && actualDimension == LevelStem.OVERWORLD;
+    if (legacyOverworld) {
       var dimHolder = console
           .registryAccess()
           .lookupOrThrow(Registries.DIMENSION_TYPE)
@@ -176,9 +192,15 @@ public abstract class ModernWorldLoader {
         console.storageSource.getDimensionPath(dimensionKey).resolve(LevelResource.DATA.id()),
         console.getFixerUpper(),
         console.registryAccess());
+    WorldDimensions dimensions = genSettingsFinal.dimensions();
+    if (legacyOverworld) {
+      // PGM: keep the legacy type if this world is ever exported in the dimension format
+      var stems = new HashMap<>(dimensions.dimensions());
+      stems.put(actualDimension, customStem);
+      dimensions = new WorldDimensions(stems);
+    }
     savedDataStorage.set(
-        WorldGenSettings.TYPE,
-        new WorldGenSettings(genSettingsFinal.options(), genSettingsFinal.dimensions()));
+        WorldGenSettings.TYPE, new WorldGenSettings(genSettingsFinal.options(), dimensions));
 
     // PGM: pass PGMServerLevel so we can fix displayed maps and disable command blocks
     ServerLevel serverLevel = new PGMServerLevel(
@@ -211,13 +233,14 @@ public abstract class ModernWorldLoader {
       return null;
     }
 
+    console.addLevel(serverLevel);
+
     // PGM: read by WorldProblemListener
-    if (dataVersion >= DataVersions.V1_13)
+    if (isPostFlattening(format, dataVersion))
       serverLevel
           .getWorld()
           .setMetadata("is-post-flattening", new FixedMetadataValue(PGM.get(), true));
 
-    console.addLevel(serverLevel);
     console.initWorld(serverLevel, creator);
 
     serverLevel.setSpawnSettings(true);
@@ -227,18 +250,34 @@ public abstract class ModernWorldLoader {
     return serverLevel.getWorld();
   }
 
+  private static boolean isPostFlattening(WorldFormat format, int dataVersion) {
+    return format == WorldFormat.DIMENSION || dataVersion >= DataVersions.V1_13;
+  }
+
+  private static boolean needsLegacyOverworld(WorldFormat format, int dataVersion) {
+    return format == WorldFormat.LEGACY && dataVersion < DataVersions.V1_18_EXP_1;
+  }
+
   /** @return world gen settings recovered from the pre-migration {@code level.dat}, if any */
   private static @Nullable WorldGenSettings prepareWorld(
       CraftServer server,
       String name,
+      WorldFormat format,
       ResourceKey<LevelStem> stem,
       ResourceKey<net.minecraft.world.level.Level> dimensionKey) {
+    if (format == WorldFormat.DIMENSION) return null;
+
     var console = server.getServer();
     var legacyWorldGenSettings = readLegacyWorldGenSettings(console, name);
 
     try {
       WorldFolderMigration.migrateApiWorld(
           console.storageSource, console.registryAccess(), name, stem, dimensionKey);
+
+      Path dimensionPath = console.storageSource.getDimensionPath(dimensionKey);
+      for (String discarded : DISCARDED_FILES) {
+        Files.deleteIfExists(dimensionPath.resolve(discarded));
+      }
     } catch (IOException ex) {
       throw new RuntimeException("Failed to migrate legacy world " + name, ex);
     }

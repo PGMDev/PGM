@@ -7,6 +7,9 @@ import static tc.oc.pgm.util.world.WorldStorage.WORLD_STORAGE;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Range;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -33,6 +36,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.map.MapContext;
+import tc.oc.pgm.api.map.MapInfo;
 import tc.oc.pgm.api.map.WorldInfo;
 import tc.oc.pgm.api.map.exception.MapMissingException;
 import tc.oc.pgm.api.match.Match;
@@ -41,10 +45,12 @@ import tc.oc.pgm.api.match.factory.MatchFactory;
 import tc.oc.pgm.api.player.MatchPlayer;
 import tc.oc.pgm.spawns.SpawnMatchModule;
 import tc.oc.pgm.util.FileUtils;
+import tc.oc.pgm.util.platform.Platform;
 import tc.oc.pgm.util.text.TextException;
 import tc.oc.pgm.util.text.TextParser;
 import tc.oc.pgm.util.text.TextTranslations;
 import tc.oc.pgm.util.world.WorldCreationInfo;
+import tc.oc.pgm.util.world.WorldFormat;
 
 public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
   private static final AtomicLong counter = new AtomicLong();
@@ -230,27 +236,74 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
     private final MapContext map;
     private final String matchId;
     private final String worldName;
-    private final File dir;
     private @Nullable CompletableFuture<InitWorldStage> download;
 
     private DownloadMapStage(MapContext map) {
       this.map = assertNotNull(map);
       this.matchId = Long.toString(counter.getAndIncrement());
       this.worldName = Match.WORLD_PREFIX + matchId;
-      this.dir = new File(PGM.get().getServer().getWorldContainer().getAbsoluteFile(), worldName);
     }
 
     private InitWorldStage advanceSync() throws MapMissingException {
       // Always ensure the directory is empty first
       deleteWorldFolders(worldName);
 
+      // The world may have changed since the map was loaded
+      final MapInfo info = map.getInfo();
+      final Path sourceDir = info.getSource().getAbsoluteDir();
+      final String worldFolder = info.getWorldFolder();
+      final Path worldDir = worldFolder != null ? sourceDir.resolve(worldFolder) : sourceDir;
+      if (!Files.isDirectory(worldDir)) {
+        throw new MapMissingException(
+            worldDir.toString(), "Unable to find map folder (was it moved?)");
+      }
+      final WorldFormat format = WorldFormat.detect(worldDir);
+      if (format == WorldFormat.DIMENSION
+          && Platform.MINECRAFT_VERSION.isOlderThan(WorldFormat.DIMENSION_MIN_VERSION)) {
+        throw new MapMissingException(
+            worldDir.toString(),
+            "Dimension format worlds require server version " + WorldFormat.DIMENSION_MIN_VERSION
+                + " or newer (was the map converted without reloading?)");
+      }
+      final int dataVersion;
+      try {
+        dataVersion = WORLD_STORAGE.getWorldDataVersion(worldDir, format);
+      } catch (IOException e) {
+        throw new MapMissingException(
+            worldDir.toString(),
+            "World has no world data this server can read (was the map changed without reloading?)",
+            e);
+      }
+      if (dataVersion > WORLD_STORAGE.getServerDataVersion()) {
+        throw new MapMissingException(
+            worldDir.toString(),
+            "World data version " + dataVersion + " is newer than the server's "
+                + WORLD_STORAGE.getServerDataVersion()
+                + " (was the map changed without reloading?)");
+      }
+
+      final File dir = WORLD_STORAGE.getWorldDirectory(worldName, format);
       if (dir.mkdirs()) {
-        map.getInfo().getSource().downloadTo(map.getInfo().getWorldFolder(), dir);
+        info.getSource().downloadTo(worldFolder, dir, format.getFiles());
       } else {
         throw new MapMissingException(dir.getPath(), "Unable to mkdirs world directory");
       }
 
-      return new InitWorldStage(map, matchId, worldName);
+      for (String discarded : WORLD_STORAGE.getDiscardedFiles(format)) {
+        FileUtils.delete(new File(dir, discarded));
+      }
+
+      final WorldInfo world = info.getWorld();
+      return new InitWorldStage(
+          map,
+          matchId,
+          new WorldCreationInfo(
+              worldName,
+              world.getEnvironment(),
+              world.hasTerrain(),
+              world.getSeed(),
+              format,
+              dataVersion));
     }
 
     @Override
@@ -274,18 +327,16 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
   }
 
   /** Stage #3: initializes the {@link World} on the main thread. */
-  private record InitWorldStage(MapContext map, String matchId, String worldName)
+  private record InitWorldStage(MapContext map, String matchId, WorldCreationInfo creationInfo)
       implements Stage, Revertable {
-    private InitWorldStage(MapContext map, String matchId, String worldName) {
+    private InitWorldStage(MapContext map, String matchId, WorldCreationInfo creationInfo) {
       this.map = assertNotNull(map);
       this.matchId = assertNotNull(matchId);
-      this.worldName = assertNotNull(worldName);
+      this.creationInfo = assertNotNull(creationInfo);
     }
 
     private Stage advanceSync() throws IllegalStateException {
-      final WorldInfo info = map.getInfo().getWorld();
-      final World world = WORLD_STORAGE.createWorld(new WorldCreationInfo(
-          worldName, info.getEnvironment(), info.hasTerrain(), info.getSeed()));
+      final World world = WORLD_STORAGE.createWorld(creationInfo);
 
       if (world == null) throw new IllegalStateException("Unable to load a null world");
 
@@ -303,12 +354,12 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
     }
 
     private void revertSync() {
-      PGM.get().getServer().unloadWorld(worldName, false);
+      PGM.get().getServer().unloadWorld(creationInfo.name(), false);
     }
 
     @Override
     public void revert() {
-      revertOnMainThread(worldName, this::revertSync);
+      revertOnMainThread(creationInfo.name(), this::revertSync);
     }
 
     @Override

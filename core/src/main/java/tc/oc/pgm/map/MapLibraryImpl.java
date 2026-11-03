@@ -260,7 +260,7 @@ public class MapLibraryImpl implements MapLibrary {
         if (failed.contains(source)) {
           logger.info(ChatColor.GREEN + "Retrying map that failed to load");
         } else if (updated) {
-          logger.info(ChatColor.GREEN + "XML changes detected, reloading");
+          logger.info(ChatColor.GREEN + "Map changes detected, reloading");
         } else {
           logger.fine("Reloading map that was evicted from memory");
         }
