@@ -53,7 +53,15 @@ public record ScoreDefinition(
       return text()
           .append(text("\u2794 ", competitor.getTextColor())) // ➔
           .append(text(symbol.repeat(score), competitor.getTextColor()))
-          .append(limit > score ? text(symbol.repeat(limit - score), NamedTextColor.GRAY) : empty())
+          .append(
+              limit > score
+                  ? text(
+                      symbol.repeat(limit - score),
+                      // Use dark gray if the team color is gray to avoid visual confusion
+                      competitor.getTextColor() == NamedTextColor.GRAY
+                          ? NamedTextColor.DARK_GRAY
+                          : NamedTextColor.GRAY)
+                  : empty())
           .build();
     }
   }
