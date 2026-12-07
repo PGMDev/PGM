@@ -64,7 +64,6 @@ import org.bukkit.generator.WorldInfo;
 import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.meta.SkullMeta;
-import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.NonNull;
@@ -317,16 +316,12 @@ public class ModernNMSHacks implements NMSHacks {
         chunkGenerator,
         biomeProvider,
         savedDataStorage,
-        loadedWorldData);
+        loadedWorldData,
+        dataVersion < DataVersions.V1_13);
 
     if (server.getWorld(name) == null) {
       return null;
     }
-
-    if (dataVersion >= DataVersions.V1_13)
-      serverLevel
-          .getWorld()
-          .setMetadata("is-post-flattening", new FixedMetadataValue(PGM.get(), true));
 
     console.addLevel(serverLevel);
     console.initWorld(serverLevel, creator);
@@ -409,5 +404,10 @@ public class ModernNMSHacks implements NMSHacks {
   @Override
   public int allocateEntityId() {
     return Bukkit.getUnsafe().nextEntityId();
+  }
+
+  public boolean isLegacyWorld(World world) {
+    return ((CraftWorld) world).getHandle() instanceof PGMServerLevel pgmServerLevel
+        && pgmServerLevel.pgm$isLegacy();
   }
 }

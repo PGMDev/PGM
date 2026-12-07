@@ -25,6 +25,9 @@ import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.PGM;
 
 public class PGMServerLevel extends ServerLevel {
+  /// Determines whether the loaded world has been upgraded from a legacy (<1.13) version
+  private final boolean pgm$isLegacy;
+
   public PGMServerLevel(
       MinecraftServer server,
       Executor dispatcher,
@@ -41,7 +44,8 @@ public class PGMServerLevel extends ServerLevel {
       ChunkGenerator gen,
       BiomeProvider biomeProvider,
       SavedDataStorage savedDataStorage,
-      PaperWorldLoader.LoadedWorldData loadedWorldData) {
+      PaperWorldLoader.LoadedWorldData loadedWorldData,
+      boolean pgm$isLegacy) {
     super(
         server,
         dispatcher,
@@ -59,6 +63,7 @@ public class PGMServerLevel extends ServerLevel {
         biomeProvider,
         savedDataStorage,
         loadedWorldData);
+    this.pgm$isLegacy = pgm$isLegacy;
   }
 
   // Redirect all map operations to world-level storage
@@ -111,5 +116,9 @@ public class PGMServerLevel extends ServerLevel {
   public boolean isCommandBlockEnabled() {
     if (!PGM.get().getConfiguration().allowCommandBlocks()) return false;
     return super.isCommandBlockEnabled();
+  }
+
+  public boolean pgm$isLegacy() {
+    return this.pgm$isLegacy;
   }
 }

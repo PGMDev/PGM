@@ -66,8 +66,9 @@ public class WorldProblemListener implements Listener {
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void repairChunk(ChunkLoadEvent event) {
     if (this.repairedChunks.put(event.getWorld(), event.getChunk())) {
-      // Set by modern platform on 1.13+ worlds - we want to treat only the older worlds
-      if (!event.getWorld().hasMetadata("is-post-flattening")) {
+      // We only want to treat the older worlds, for modern worlds it is very unlikely for
+      // half-doors to be used as barriers
+      if (NMS_HACKS.isLegacyWorld(event.getWorld())) {
         // Replace formerly invisible half-iron-door blocks with barriers
         for (Block ironDoor : NMS_HACKS.getBlocks(event.getChunk(), Materials.IRON_DOOR)) {
           BlockFace half =
