@@ -26,7 +26,7 @@ import tc.oc.pgm.api.PGM;
 
 public class PGMServerLevel extends ServerLevel {
   /// Determines whether the loaded world has been upgraded from a legacy (<1.13) version
-  private final boolean pgm$isLegacy;
+  private final boolean pgmIsLegacy;
 
   public PGMServerLevel(
       MinecraftServer server,
@@ -45,7 +45,7 @@ public class PGMServerLevel extends ServerLevel {
       BiomeProvider biomeProvider,
       SavedDataStorage savedDataStorage,
       PaperWorldLoader.LoadedWorldData loadedWorldData,
-      boolean pgm$isLegacy) {
+      boolean pgmIsLegacy) {
     super(
         server,
         dispatcher,
@@ -64,7 +64,7 @@ public class PGMServerLevel extends ServerLevel {
         savedDataStorage,
         loadedWorldData);
     this.setDragonFight(null);
-    this.pgm$isLegacy = pgm$isLegacy;
+    this.pgmIsLegacy = pgmIsLegacy;
   }
 
   // Redirect all map operations to world-level storage
@@ -119,7 +119,7 @@ public class PGMServerLevel extends ServerLevel {
     return super.isCommandBlockEnabled();
   }
 
-  public boolean pgm$isLegacy() {
-    return this.pgm$isLegacy;
+  public boolean pgmIsLegacy() {
+    return this.pgmIsLegacy;
   }
 }
