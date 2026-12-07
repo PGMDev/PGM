@@ -408,6 +408,6 @@ public class ModernNMSHacks implements NMSHacks {
 
   public boolean isLegacyWorld(World world) {
     return ((CraftWorld) world).getHandle() instanceof PGMServerLevel pgmServerLevel
-        && pgmServerLevel.pgm$isLegacy();
+        && pgmServerLevel.pgmIsLegacy();
   }
 }
