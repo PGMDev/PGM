@@ -5,6 +5,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.util.BlockVector;
 import tc.oc.pgm.api.event.BlockTransformEvent;
+import tc.oc.pgm.api.event.BulkBlockChangeEvent;
 import tc.oc.pgm.api.feature.FeatureReference;
 import tc.oc.pgm.api.filter.ReactorFactory;
 import tc.oc.pgm.api.filter.query.MatchQuery;
@@ -13,6 +14,7 @@ import tc.oc.pgm.api.match.MatchScope;
 import tc.oc.pgm.api.region.Region;
 import tc.oc.pgm.filters.FilterMatchModule;
 import tc.oc.pgm.filters.matcher.TypedFilter;
+import tc.oc.pgm.regions.Bounds;
 import tc.oc.pgm.structure.Structure;
 import tc.oc.pgm.structure.StructureDefinition;
 import tc.oc.pgm.util.block.BlockVectors;
@@ -61,6 +63,7 @@ public class BuiltFilter extends TypedFilter.Impl<MatchQuery>
     private Structure struct;
     private Region.Static region;
     private BlockVector offset;
+    private Bounds bounds;
 
     public Reactor(Match match, FilterMatchModule fmm) {
       super(match, fmm);
@@ -74,6 +77,7 @@ public class BuiltFilter extends TypedFilter.Impl<MatchQuery>
       if (struct == null) return false;
       region = struct.getRegion().getStatic();
       offset = origin.clone().subtract(struct.getDefinition().getOrigin()).toBlockVector();
+      bounds = struct.getRegion().getBounds().translate(offset);
       return true;
     }
 
@@ -97,6 +101,15 @@ public class BuiltFilter extends TypedFilter.Impl<MatchQuery>
 
       lastResult = null;
       lastMismatch.copy(position);
+      invalidate(BuiltFilter.this, match);
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onBulkChange(BulkBlockChangeEvent e) {
+      if (e.getWorld() != match.getWorld() || !ensureInit()) return;
+      if (Bounds.disjoint(bounds, e.getBounds())) return;
+
+      lastResult = null;
       invalidate(BuiltFilter.this, match);
     }
   }

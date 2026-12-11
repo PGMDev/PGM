@@ -36,7 +36,7 @@ public interface ModernBlockMaterialData extends BlockMaterialData {
 
   @Override
   default boolean sameMaterialAs(Block block) {
-    return getBlock().equals(block.getBlockData());
+    return ModernEncodeUtil.sameState(getBlock(), block);
   }
 
   @Override
