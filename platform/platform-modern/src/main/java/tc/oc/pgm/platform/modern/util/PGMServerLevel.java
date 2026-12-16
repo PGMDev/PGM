@@ -59,6 +59,7 @@ public class PGMServerLevel extends ServerLevel {
         biomeProvider,
         savedDataStorage,
         loadedWorldData);
+    this.setDragonFight(null);
   }
 
   // Redirect all map operations to world-level storage
