@@ -88,6 +88,7 @@ import tc.oc.pgm.modules.MobsModule;
 import tc.oc.pgm.modules.ModifyBowProjectileMatchModule;
 import tc.oc.pgm.modules.ModifyBowProjectileModule;
 import tc.oc.pgm.modules.MultiTradeMatchModule;
+import tc.oc.pgm.modules.MultiTradeModule;
 import tc.oc.pgm.modules.PlayerTimeMatchModule;
 import tc.oc.pgm.modules.ProjectileTrailMatchModule;
 import tc.oc.pgm.modules.SoundsMatchModule;
@@ -218,7 +219,6 @@ public final class Modules {
   void registerAll() {
     // MatchModules that are always created
     register(EventFilterMatchModule.class, EventFilterMatchModule::new);
-    register(MultiTradeMatchModule.class, MultiTradeMatchModule::new);
     register(DeathMessageMatchModule.class, DeathMessageMatchModule::new);
     register(TrackerMatchModule.class, TrackerMatchModule::new);
     register(ShieldMatchModule.class, ShieldMatchModule::new);
@@ -318,6 +318,7 @@ public final class Modules {
         DiscardPotionBottlesModule.class,
         DiscardPotionBottlesMatchModule.class,
         new DiscardPotionBottlesModule.Factory());
+    register(MultiTradeModule.class, MultiTradeMatchModule.class, new MultiTradeModule.Factory());
     register(DamageModule.class, DamageMatchModule.class, new DamageModule.Factory());
     register(
         WorldBorderModule.class, WorldBorderMatchModule.class, new WorldBorderModule.Factory());

@@ -70,6 +70,19 @@ public class PgmBootstrap implements PluginBootstrap {
       }
     });
 
+    // Upgrade legacy villagers to level 2 so they don't lose their trades without a job site
+    MCTypeRegistry.ENTITY.addConverterForId(
+        "minecraft:villager", new DataConverter<>(DataVersions.V1_14 + 1) {
+          @Override
+          public MapType convert(MapType data, final long sourceVersion, final long toVersion) {
+            final MapType villagerData = data.getMap("VillagerData");
+            if (villagerData != null && villagerData.getInt("level", 0) <= 1) {
+              villagerData.setInt("level", 2);
+            }
+            return null;
+          }
+        });
+
     // Mark all legacy leaves as persistent to avoid decay
     MCTypeRegistry.CHUNK.addStructureConverter(new DataConverter<>(DataVersions.V18W21B) {
       @Override

@@ -13,6 +13,7 @@ import net.minecraft.commands.arguments.item.ItemParser;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.craftbukkit.CraftRegistry;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
@@ -27,6 +28,8 @@ import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.Merchant;
+import org.bukkit.inventory.MerchantRecipe;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionEffect;
@@ -61,8 +64,26 @@ public class ModernInventoryUtil implements InventoryUtils.InventoryUtilsPlatfor
 
   @Override
   public boolean openVillager(Villager villager, Player viewer) {
-    viewer.openMerchant((Villager) villager.copy(), true);
+    Merchant merchant = Bukkit.createMerchant(villager.customName());
+    merchant.setRecipes(
+        villager.getRecipes().stream().map(ModernInventoryUtil::copyRecipe).toList());
+    viewer.openMerchant(merchant, true);
     return true;
+  }
+
+  private static MerchantRecipe copyRecipe(MerchantRecipe recipe) {
+    var copy = new MerchantRecipe(
+        recipe.getResult(),
+        recipe.getUses(),
+        recipe.getMaxUses(),
+        recipe.hasExperienceReward(),
+        recipe.getVillagerExperience(),
+        recipe.getPriceMultiplier(),
+        recipe.getDemand(),
+        recipe.getSpecialPrice(),
+        recipe.shouldIgnoreDiscounts());
+    copy.setIngredients(recipe.getIngredients());
+    return copy;
   }
 
   @Override
