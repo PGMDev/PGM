@@ -4,8 +4,11 @@ import static tc.oc.pgm.api.map.MapSource.DEFAULT_VARIANT;
 import static tc.oc.pgm.util.Assert.assertNotNull;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -39,6 +42,13 @@ public class MapLibraryImpl implements MapLibrary {
   private final List<MapSourceFactory> factories;
   private final SortedMap<String, MapInfo> maps;
   private final Set<MapSource> failed;
+  private final Set<MapSource> unsupported = Collections.synchronizedSet(new HashSet<>());
+  private final Set<MapSource> missing = Collections.synchronizedSet(new HashSet<>());
+  /** Supported copies of each map id, guarded by maps */
+  private final Map<String, Map<MapSource, MapInfo>> copies = new HashMap<>();
+  /** The id each copy is listed under, guarded by maps */
+  private final Map<MapSource, String> copyIds = new HashMap<>();
+
   private final MapIncludeProcessor includes;
 
   public MapLibraryImpl(
@@ -127,6 +137,8 @@ public class MapLibraryImpl implements MapLibrary {
 
     if (reset) {
       failed.clear();
+      unsupported.clear();
+      missing.clear();
       this.factories.forEach(MapSourceFactory::reset);
     }
 
@@ -143,29 +155,63 @@ public class MapLibraryImpl implements MapLibrary {
 
           if (reset) {
             // Doing full reset; add all known maps to be re-loaded
-            mapSources.add(this.maps.values().stream().map(MapInfo::getSource));
+            mapSources.add(listedCopies().stream());
           } else {
             // Not a full reset; reload failed & modified maps
-            mapSources.add(failed.stream());
+            final Set<MapSource> failedSources;
+            synchronized (failed) {
+              failedSources = Set.copyOf(failed);
+            }
+            mapSources.add(failedSources.stream());
 
-            mapSources.add(this.maps.entrySet().stream()
-                .filter(entry -> {
-                  try {
-                    return entry.getValue().getSource().checkForUpdates();
-                  } catch (MapMissingException e) {
-                    logMapError(e);
-                    this.maps.remove(entry.getKey());
-                    return false;
-                  }
-                })
-                .map(entry -> entry.getValue().getSource()));
+            mapSources.add(listedCopies().stream().filter(source -> {
+              if (failedSources.contains(source)) return false;
+              try {
+                return source.checkForUpdates();
+              } catch (MapMissingException e) {
+                logMapError(e);
+                unlistMissing(source);
+                return false;
+              }
+            }));
+
+            final List<MapSource> unsupportedSources;
+            synchronized (unsupported) {
+              unsupportedSources = List.copyOf(unsupported);
+            }
+            mapSources.add(unsupportedSources.stream().filter(source -> {
+              try {
+                return source.checkForUpdates();
+              } catch (MapMissingException e) {
+                logMapError(e);
+                unlistMissing(source);
+                return false;
+              }
+            }));
+
+            final List<MapSource> missingSources;
+            synchronized (missing) {
+              missingSources = List.copyOf(missing);
+            }
+            mapSources.add(missingSources.stream().filter(source -> {
+              try {
+                source.checkForUpdates(); // Throws if the files are still missing
+              } catch (MapMissingException e) {
+                return false;
+              }
+              missing.remove(source);
+              return true;
+            }));
           }
 
           // Finally load all the maps
-          try (Stream<MapSource> stream =
-              mapSources.stream().flatMap(Function.identity()).parallel().unordered()) {
-            stream.forEach(s -> this.loadMapSafe(s, null, null));
+          final Set<MapSource> sources;
+          try (Stream<MapSource> stream = mapSources.stream().flatMap(Function.identity())) {
+            sources = stream.collect(Collectors.toCollection(LinkedHashSet::new));
           }
+          sources.parallelStream()
+              .unordered()
+              .forEach(s -> this.loadMapSafe(s, null, null, sources));
         })
         .thenRunAsync(() -> logMapSuccess(oldFail, oldOk))
         .thenRunAsync(UsernameResolvers::endBatch);
@@ -174,30 +220,127 @@ public class MapLibraryImpl implements MapLibrary {
   @Override
   public CompletableFuture<MapContext> loadExistingMap(String id) {
     return CompletableFuture.supplyAsync(() -> {
-      final MapInfo info = getMapById(id);
-      if (info == null) {
-        throw new RuntimeException(
-            new MapMissingException(id, "Unable to find map from id (was it deleted?)"));
-      }
-
-      final MapContext context = info.getContext();
-      try {
-        if (context != null && !info.getSource().checkForUpdates()) {
-          return context;
+      final Map<MapSource, MapContext> reloaded = new HashMap<>();
+      MapSource last = null;
+      while (true) {
+        final MapInfo info = getMapById(id);
+        if (info == null) {
+          throw new RuntimeException(new MapMissingException(
+              id,
+              last == null
+                  ? "Unable to find map from id (was it deleted?)"
+                  : unsupported.contains(last)
+                      ? "Unable to reload map, as it no longer supports this server"
+                      : "Unable to load map, as its files or variant went missing"));
         }
-      } catch (MapMissingException e) {
-        failed.remove(info.getSource());
-        maps.remove(id);
-        throw new RuntimeException(e);
-      }
 
-      logger.info(ChatColor.GREEN + "XML changes detected, reloading");
-      return loadMapSafe(info.getSource(), null, info.getId());
+        final MapSource source = info.getSource();
+        // The context is softly held, so prefer one reloaded here
+        final MapContext kept = reloaded.get(source);
+        final MapContext context = kept != null ? kept : info.getContext();
+        boolean updated = false;
+        try {
+          if (context != null && !failed.contains(source)) {
+            // Don't recheck a context reloaded here, as a future mtime always looks updated
+            if (kept != null) return context;
+            updated = source.checkForUpdates();
+            if (!updated) return context;
+          }
+        } catch (MapMissingException e) {
+          logMapError(e);
+          unlistMissing(source);
+          last = source;
+          continue;
+        }
+
+        if (reloaded.containsKey(source) && failed.contains(source)) {
+          throw new RuntimeException(
+              new MapMissingException(id, "Unable to reload map, as it failed to load"));
+        }
+        if (failed.contains(source)) {
+          logger.info(ChatColor.GREEN + "Retrying map that failed to load");
+        } else if (updated) {
+          logger.info(ChatColor.GREEN + "Map changes detected, reloading");
+        } else {
+          logger.fine("Reloading map that was evicted from memory");
+        }
+        final MapContext loaded = loadMapSafe(source, null, id, Set.of());
+        // The map may have been renamed, so its old id no longer resolves
+        if (loaded != null
+            && loaded.getInfo().isServerSupported()
+            && !id.equals(loaded.getInfo().getId())
+            && getMapById(id) == null) {
+          return loaded;
+        }
+        reloaded.put(source, loaded);
+        last = source;
+      }
     });
   }
 
+  private List<MapSource> listedCopies() {
+    synchronized (maps) {
+      return List.copyOf(copyIds.keySet());
+    }
+  }
+
+  /** Lists a source's map under its id, or unlists it if null */
+  private void setCopy(MapSource source, @Nullable MapInfo info) {
+    synchronized (maps) {
+      final String oldId = copyIds.remove(source);
+      if (oldId != null) {
+        final Map<MapSource, MapInfo> old = copies.get(oldId);
+        old.remove(source);
+        if (old.isEmpty()) copies.remove(oldId);
+      }
+      if (info != null) {
+        copyIds.put(source, info.getId());
+        copies.computeIfAbsent(info.getId(), k -> new LinkedHashMap<>()).put(source, info);
+        offerNewest(info.getId());
+      }
+      if (oldId != null && (info == null || !oldId.equals(info.getId()))) offerNewest(oldId);
+    }
+  }
+
+  private void unlistMissing(MapSource source) {
+    failed.remove(source);
+    unsupported.remove(source);
+    if (DEFAULT_VARIANT.equals(source.getVariantId())) missing.add(source);
+    setCopy(source, null);
+  }
+
+  private void reoffer(MapSource source) {
+    synchronized (maps) {
+      final String id = copyIds.get(source);
+      if (id != null) offerNewest(id);
+    }
+  }
+
+  private void offerNewest(String id) {
+    final Map<MapSource, MapInfo> found = copies.get(id);
+    MapInfo newest = null;
+    boolean newestOk = false;
+    if (found != null) {
+      for (MapInfo copy : found.values()) {
+        // Prefer copies that loaded, then the newest version, then the copy listed last
+        final boolean ok = !failed.contains(copy.getSource());
+        if (newest == null
+            || (ok && !newestOk)
+            || (ok == newestOk && !copy.getVersion().isOlderThan(newest.getVersion()))) {
+          newest = copy;
+          newestOk = ok;
+        }
+      }
+    }
+    if (newest != null) maps.put(id, newest);
+    else maps.remove(id);
+  }
+
   private MapContext loadMap(
-      MapSource source, @Nullable Map<String, VariantInfo> variants, @Nullable String mapId)
+      MapSource source,
+      @Nullable Map<String, VariantInfo> variants,
+      @Nullable String mapId,
+      Set<MapSource> separate)
       throws MapException {
     final MapContext context;
     try (final MapFactory factory = new MapFactoryImpl(logger, source, variants, includes)) {
@@ -207,41 +350,53 @@ public class MapLibraryImpl implements MapLibrary {
       if (variants == null && mapId == null && DEFAULT_VARIANT.equals(source.getVariantId())) {
         var foundVariants = context.getInfo().getVariants();
         for (String variantId : foundVariants.keySet()) {
-          if (!DEFAULT_VARIANT.equals(variantId))
-            loadMapSafe(source.asVariant(variantId), foundVariants, null);
+          if (DEFAULT_VARIANT.equals(variantId)) continue;
+          final MapSource variant = source.asVariant(variantId);
+          // Skip variants already being loaded on their own
+          if (!separate.contains(variant)) loadMapSafe(variant, foundVariants, null, Set.of());
         }
       }
 
     } catch (MapMissingException e) {
-      failed.remove(source);
-      if (mapId != null) maps.remove(mapId);
+      unlistMissing(source);
       throw e;
     } catch (MapException e) {
       failed.add(source);
+      unsupported.remove(source);
+      reoffer(source);
       throw e;
     } catch (Throwable t) {
+      failed.add(source);
+      unsupported.remove(source);
+      reoffer(source);
       throw new MapException(
-          source,
-          null,
-          "Unhandled " + t.getClass().getName() + ": " + t.getMessage(),
-          t.getCause());
+          source, null, "Unhandled " + t.getClass().getName() + ": " + t.getMessage(), t);
     }
+    failed.remove(source);
+    missing.remove(source);
 
     MapInfo info = context.getInfo();
     // Only if from a supported version, add it to our library
     if (info.isServerSupported()) {
-      maps.merge(
-          info.getId(), info, (m1, m2) -> m2.getVersion().isOlderThan(m1.getVersion()) ? m1 : m2);
+      unsupported.remove(source);
+      setCopy(source, info);
+    } else {
+      // Re-add, as an equal source would otherwise keep its outdated read times
+      unsupported.remove(source);
+      unsupported.add(source);
+      setCopy(source, null);
     }
-    failed.remove(source);
 
     return context;
   }
 
   private @Nullable MapContext loadMapSafe(
-      MapSource source, @Nullable Map<String, VariantInfo> variants, @Nullable String mapId) {
+      MapSource source,
+      @Nullable Map<String, VariantInfo> variants,
+      @Nullable String mapId,
+      Set<MapSource> separate) {
     try {
-      return loadMap(source, variants, mapId);
+      return loadMap(source, variants, mapId, separate);
     } catch (MapException e) {
       logMapError(e);
     }
