@@ -29,6 +29,7 @@ import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.worldupdate.UpgradeProgress;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.LevelStem;
@@ -130,6 +131,14 @@ public class ModernNMSHacks implements NMSHacks {
       return realInventory instanceof DoubleChestInventory
           ? Bukkit.createInventory(viewer, realInventory.getSize())
           : Bukkit.createInventory(viewer, realInventory.getType());
+    }
+  }
+
+  @Override
+  public void postProcessChunk(Chunk chunk) {
+    // Update block shapes (eg: wall connections) of upgraded legacy chunks before they tick
+    if (((CraftChunk) chunk).getHandle(ChunkStatus.FULL) instanceof LevelChunk levelChunk) {
+      levelChunk.postProcessGeneration(((CraftWorld) chunk.getWorld()).getHandle());
     }
   }
 

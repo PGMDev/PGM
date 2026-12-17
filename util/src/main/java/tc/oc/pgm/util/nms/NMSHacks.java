@@ -38,6 +38,8 @@ public interface NMSHacks {
 
   List<Block> getBlocks(Chunk bukkitChunk, Material material);
 
+  default void postProcessChunk(Chunk chunk) {}
+
   void setSkullMetaOwner(SkullMeta meta, String name, UUID uuid, Skin skin);
 
   World createWorld(String worldName, World.Environment env, boolean terrain, long seed);
