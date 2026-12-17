@@ -6,7 +6,6 @@ import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
-import java.io.File;
 import java.lang.ref.WeakReference;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -35,6 +34,7 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
@@ -95,7 +95,6 @@ import tc.oc.pgm.result.CompetitorVictoryCondition;
 import tc.oc.pgm.teams.Team;
 import tc.oc.pgm.util.Audience;
 import tc.oc.pgm.util.ClassLogger;
-import tc.oc.pgm.util.FileUtils;
 import tc.oc.pgm.util.TimeUtils;
 import tc.oc.pgm.util.bukkit.Events;
 import tc.oc.pgm.util.collection.RankedSet;
@@ -106,6 +105,8 @@ public class MatchImpl implements Match {
   private final String id;
   private final MapContext map;
   private final WeakReference<World> world;
+  private final String worldName;
+  private boolean destroyed;
   private final Map<Class<? extends MatchModule>, MatchModule> matchModules;
 
   private final WorldTickClock clock;
@@ -137,6 +138,7 @@ public class MatchImpl implements Match {
     this.id = assertNotNull(id);
     this.map = assertNotNull(map);
     this.world = new WeakReference<>(assertNotNull(world));
+    this.worldName = world.getName();
     this.matchModules = new ConcurrentHashMap<>();
 
     this.clock = new WorldTickClock(this);
@@ -926,6 +928,9 @@ public class MatchImpl implements Match {
 
   @Override
   public void destroy() {
+    // May be called again, to retry a failed unload
+    if (destroyed) return;
+
     if (isLoaded()) {
       logger.log(
           Level.SEVERE,
@@ -935,21 +940,18 @@ public class MatchImpl implements Match {
 
     World world = getWorld();
     this.world.clear();
-    if (world == null) return;
+    if (world != null) NMS_HACKS.cleanupWorld(world);
 
-    final String worldName = world.getName();
-    NMS_HACKS.cleanupWorld(world);
-    if (PGM.get().getServer().unloadWorld(worldName, false)) {
+    final Server server = PGM.get().getServer();
+    if (server.unloadWorld(worldName, false)) {
       logger.fine("Successfully unloaded " + worldName);
-    } else {
-      logger.log(
-          Level.SEVERE, "Unable to unload world " + worldName + " (this can cause memory leaks!)");
+    } else if (server.getWorld(worldName) != null) {
+      logger.fine("Unable to unload world " + worldName);
+      return;
     }
+    destroyed = true;
 
-    final File oldMatchFolder = new File(PGM.get().getServer().getWorldContainer(), worldName);
-    if (oldMatchFolder.exists()) {
-      FileUtils.delete(oldMatchFolder);
-    }
+    MatchFactoryImpl.deleteWorldFoldersAsync(worldName);
   }
 
   @Override

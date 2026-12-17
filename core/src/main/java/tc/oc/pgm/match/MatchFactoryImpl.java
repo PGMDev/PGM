@@ -1,12 +1,15 @@
 package tc.oc.pgm.match;
 
 import static tc.oc.pgm.util.Assert.assertNotNull;
-import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
 import static tc.oc.pgm.util.nms.Packets.TAB_PACKETS;
+import static tc.oc.pgm.util.world.WorldStorage.WORLD_STORAGE;
 
 import com.google.common.collect.Lists;
 import com.google.common.collect.Range;
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -15,6 +18,7 @@ import java.util.Stack;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -27,9 +31,12 @@ import org.bukkit.Difficulty;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
+import org.bukkit.plugin.IllegalPluginAccessException;
 import org.jspecify.annotations.NonNull;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.map.MapContext;
+import tc.oc.pgm.api.map.MapInfo;
 import tc.oc.pgm.api.map.WorldInfo;
 import tc.oc.pgm.api.map.exception.MapMissingException;
 import tc.oc.pgm.api.match.Match;
@@ -38,15 +45,24 @@ import tc.oc.pgm.api.match.factory.MatchFactory;
 import tc.oc.pgm.api.player.MatchPlayer;
 import tc.oc.pgm.spawns.SpawnMatchModule;
 import tc.oc.pgm.util.FileUtils;
+import tc.oc.pgm.util.platform.Platform;
 import tc.oc.pgm.util.text.TextException;
 import tc.oc.pgm.util.text.TextParser;
 import tc.oc.pgm.util.text.TextTranslations;
+import tc.oc.pgm.util.world.WorldCreationInfo;
+import tc.oc.pgm.util.world.WorldFormat;
 
 public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
   private static final AtomicLong counter = new AtomicLong();
-  private static final Difficulty[] difficulties = Difficulty.values();
-  private static final World.Environment[] environments = World.Environment.values();
 
+  /** Kept off the common pool, which map loading uses */
+  private static final ExecutorService DELETIONS = Executors.newSingleThreadExecutor(task -> {
+    final Thread thread = new Thread(task, "PGM world deletion");
+    thread.setDaemon(true);
+    return thread;
+  });
+
+  private static final Difficulty[] difficulties = Difficulty.values();
   private static final String DUMMY_TEAM = "dummy";
 
   private final Stack<Stage> stages;
@@ -201,7 +217,7 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
   }
 
   /** Stage #1: ensures that a {@link MapContext} is loaded. */
-  private record InitMapStage(String mapId) implements Stage {
+  private record InitMapStage(String mapId) implements Stage, Revertable {
     private InitMapStage(String mapId) {
       this.mapId = assertNotNull(mapId);
     }
@@ -210,62 +226,117 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
     public Future<DownloadMapStage> advance() {
       return PGM.get().getMapLibrary().loadExistingMap(mapId).thenApply(DownloadMapStage::new);
     }
+
+    @Override
+    public void revert() {}
   }
 
   /** Stage #2: downloads a {@link MapContext} to a local directory. */
   private static class DownloadMapStage implements Stage, Revertable {
     private final MapContext map;
-    private File dir;
+    private final String matchId;
+    private final String worldName;
+    private @Nullable CompletableFuture<InitWorldStage> download;
 
     private DownloadMapStage(MapContext map) {
       this.map = assertNotNull(map);
-    }
-
-    private File getDirectory() {
-      if (dir == null) {
-        dir = new File(
-            PGM.get().getServer().getWorldContainer().getAbsoluteFile(),
-            Match.WORLD_PREFIX + counter.getAndIncrement());
-      }
-      return dir;
+      this.matchId = Long.toString(counter.getAndIncrement());
+      this.worldName = Match.WORLD_PREFIX + matchId;
     }
 
     private InitWorldStage advanceSync() throws MapMissingException {
-      FileUtils.delete(getDirectory()); // Always ensure the directory is empty first
+      // Always ensure the directory is empty first
+      deleteWorldFolders(worldName);
 
-      final File dir = getDirectory();
+      // The world may have changed since the map was loaded
+      final MapInfo info = map.getInfo();
+      final Path sourceDir = info.getSource().getAbsoluteDir();
+      final String worldFolder = info.getWorldFolder();
+      final Path worldDir = worldFolder != null ? sourceDir.resolve(worldFolder) : sourceDir;
+      if (!Files.isDirectory(worldDir)) {
+        throw new MapMissingException(
+            worldDir.toString(), "Unable to find map folder (was it moved?)");
+      }
+      final WorldFormat format = WorldFormat.detect(worldDir);
+      if (format == WorldFormat.DIMENSION
+          && Platform.MINECRAFT_VERSION.isOlderThan(WorldFormat.DIMENSION_MIN_VERSION)) {
+        throw new MapMissingException(
+            worldDir.toString(),
+            "Dimension format worlds require server version " + WorldFormat.DIMENSION_MIN_VERSION
+                + " or newer (was the map converted without reloading?)");
+      }
+      final int dataVersion;
+      try {
+        dataVersion = WORLD_STORAGE.getWorldDataVersion(worldDir, format);
+      } catch (IOException e) {
+        throw new MapMissingException(
+            worldDir.toString(),
+            "World has no world data this server can read (was the map changed without reloading?)",
+            e);
+      }
+      if (dataVersion > WORLD_STORAGE.getServerDataVersion()) {
+        throw new MapMissingException(
+            worldDir.toString(),
+            "World data version " + dataVersion + " is newer than the server's "
+                + WORLD_STORAGE.getServerDataVersion()
+                + " (was the map changed without reloading?)");
+      }
+
+      final File dir = WORLD_STORAGE.getWorldDirectory(worldName, format);
       if (dir.mkdirs()) {
-        map.getInfo().getSource().downloadTo(map.getInfo().getWorldFolder(), dir);
+        info.getSource().downloadTo(worldFolder, dir, format.getFiles());
       } else {
         throw new MapMissingException(dir.getPath(), "Unable to mkdirs world directory");
       }
 
-      return new InitWorldStage(map, dir.getName());
+      for (String discarded : WORLD_STORAGE.getDiscardedFiles(format)) {
+        FileUtils.delete(new File(dir, discarded));
+      }
+
+      final WorldInfo world = info.getWorld();
+      return new InitWorldStage(
+          map,
+          matchId,
+          new WorldCreationInfo(
+              worldName,
+              world.getEnvironment(),
+              world.hasTerrain(),
+              world.getSeed(),
+              format,
+              dataVersion));
     }
 
     @Override
     public Future<InitWorldStage> advance() {
-      return runAsyncThread(this::advanceSync);
+      return download = runAsyncThread(this::advanceSync);
     }
 
     @Override
     public void revert() {
-      counter.getAndDecrement();
-      FileUtils.delete(getDirectory());
+      // Wait for a running copy, which would recreate the folders
+      if (download != null && !download.isDone()) {
+        download.whenComplete((stage, err) -> deleteWorldFoldersAsync(worldName));
+        return;
+      }
+      if (download != null && download.isCompletedExceptionally()) {
+        deleteWorldFoldersAsync(worldName);
+        return;
+      }
+      revertOnMainThread(worldName, () -> deleteOnceUnloaded(worldName, true));
     }
   }
 
   /** Stage #3: initializes the {@link World} on the main thread. */
-  private record InitWorldStage(MapContext map, String worldName) implements Stage, Revertable {
-    private InitWorldStage(MapContext map, String worldName) {
+  private record InitWorldStage(MapContext map, String matchId, WorldCreationInfo creationInfo)
+      implements Stage, Revertable {
+    private InitWorldStage(MapContext map, String matchId, WorldCreationInfo creationInfo) {
       this.map = assertNotNull(map);
-      this.worldName = assertNotNull(worldName);
+      this.matchId = assertNotNull(matchId);
+      this.creationInfo = assertNotNull(creationInfo);
     }
 
     private Stage advanceSync() throws IllegalStateException {
-      final WorldInfo info = map.getInfo().getWorld();
-      final World world = NMS_HACKS.createWorld(
-          worldName, info.getEnvironment(), info.hasTerrain(), info.getSeed());
+      final World world = WORLD_STORAGE.createWorld(creationInfo);
 
       if (world == null) throw new IllegalStateException("Unable to load a null world");
 
@@ -274,7 +345,7 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
       world.setAutoSave(false);
       world.setDifficulty(difficulties[map.getInfo().getDifficulty()]);
 
-      return new InitMatchStage(world, map);
+      return new InitMatchStage(world, map, matchId);
     }
 
     @Override
@@ -282,13 +353,13 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
       return runMainThread(this::advanceSync);
     }
 
-    private boolean revertSync() {
-      return PGM.get().getServer().unloadWorld(worldName, false);
+    private void revertSync() {
+      PGM.get().getServer().unloadWorld(creationInfo.name(), false);
     }
 
     @Override
     public void revert() {
-      runMainThread(this::revertSync);
+      revertOnMainThread(creationInfo.name(), this::revertSync);
     }
 
     @Override
@@ -301,9 +372,8 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
   private static class InitMatchStage implements Stage, Revertable, Commitable {
     private final Match match;
 
-    private InitMatchStage(World world, MapContext map) {
-      this.match =
-          new MatchImpl(Long.toString(counter.get() - 1), assertNotNull(map), assertNotNull(world));
+    private InitMatchStage(World world, MapContext map, String matchId) {
+      this.match = new MatchImpl(matchId, assertNotNull(map), assertNotNull(world));
     }
 
     private MoveMatchStage advanceSync() {
@@ -322,15 +392,14 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
       return runMainThread(this::advanceSync);
     }
 
-    private boolean revertSync() {
+    private void revertSync() {
       match.unload();
       match.destroy();
-      return true;
     }
 
     @Override
     public void revert() {
-      runMainThread(this::revertSync);
+      revertOnMainThread(Match.WORLD_PREFIX + match.getId(), this::revertSync);
     }
 
     @Override
@@ -440,8 +509,56 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
     }
   }
 
+  private static void deleteOnceUnloaded(String worldName, boolean recheck) {
+    if (Bukkit.getWorld(worldName) == null) {
+      deleteWorldFoldersAsync(worldName);
+    } else if (recheck) {
+      // An unload queued in this same tick may run after this check
+      try {
+        PGM.get()
+            .getServer()
+            .getScheduler()
+            .runTaskLater(PGM.get(), () -> deleteOnceUnloaded(worldName, false), 1);
+      } catch (IllegalPluginAccessException e) {
+        // The plugin is disabling, so its startup cleanup removes what is left
+      }
+    } else {
+      PGM.get()
+          .getLogger()
+          .severe("Unable to unload " + worldName
+              + " (this can cause memory leaks!), its files will be deleted on the next startup");
+    }
+  }
+
+  static CompletableFuture<Void> deleteWorldFoldersAsync(String worldName) {
+    return CompletableFuture.runAsync(() -> deleteWorldFolders(worldName), DELETIONS);
+  }
+
+  private static void deleteWorldFolders(String worldName) {
+    for (File root : WORLD_STORAGE.getWorldDirectories()) {
+      FileUtils.delete(new File(root, worldName));
+    }
+  }
+
   private static <V> Future<V> runMainThread(Callable<V> task) {
     return PGM.get().getServer().getScheduler().callSyncMethod(PGM.get(), task);
+  }
+
+  private static void revertOnMainThread(String worldName, Runnable revert) {
+    try {
+      runMainThread(() -> {
+        try {
+          revert.run();
+        } catch (Exception e) {
+          PGM.get()
+              .getLogger()
+              .log(Level.SEVERE, "Unable to revert match stage of " + worldName, e);
+        }
+        return null;
+      });
+    } catch (IllegalPluginAccessException e) {
+      // The plugin is disabling, so its startup cleanup removes what is left
+    }
   }
 
   private static <V> CompletableFuture<V> runAsyncThread(Callable<V> task) {

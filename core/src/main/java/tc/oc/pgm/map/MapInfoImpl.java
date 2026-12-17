@@ -6,23 +6,30 @@ import static net.kyori.adventure.text.event.ClickEvent.runCommand;
 import static net.kyori.adventure.text.event.HoverEvent.showText;
 import static tc.oc.pgm.api.map.MapSource.DEFAULT_VARIANT;
 import static tc.oc.pgm.util.Assert.assertNotNull;
-import static tc.oc.pgm.util.bukkit.MiscUtils.MISC_UTILS;
+import static tc.oc.pgm.util.world.WorldStorage.WORLD_STORAGE;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSortedSet;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Range;
+import java.io.IOException;
 import java.lang.ref.SoftReference;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.OptionalInt;
 import java.util.UUID;
+import java.util.logging.Level;
 import java.util.stream.Collectors;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
@@ -32,6 +39,7 @@ import org.bukkit.Difficulty;
 import org.jdom2.Element;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.map.Contributor;
 import tc.oc.pgm.api.map.Gamemode;
 import tc.oc.pgm.api.map.MapContext;
@@ -43,6 +51,7 @@ import tc.oc.pgm.api.map.MapTag;
 import tc.oc.pgm.api.map.Phase;
 import tc.oc.pgm.api.map.VariantInfo;
 import tc.oc.pgm.api.map.WorldInfo;
+import tc.oc.pgm.api.map.exception.MapMissingException;
 import tc.oc.pgm.ffa.FreeForAllModule;
 import tc.oc.pgm.map.contrib.PlayerContributor;
 import tc.oc.pgm.map.contrib.PseudonymContributor;
@@ -54,7 +63,9 @@ import tc.oc.pgm.util.StringUtils;
 import tc.oc.pgm.util.Version;
 import tc.oc.pgm.util.named.MapNameStyle;
 import tc.oc.pgm.util.named.NameStyle;
+import tc.oc.pgm.util.platform.Platform;
 import tc.oc.pgm.util.text.TextFormatter;
+import tc.oc.pgm.util.world.WorldFormat;
 import tc.oc.pgm.util.xml.InvalidXMLException;
 import tc.oc.pgm.util.xml.Node;
 import tc.oc.pgm.util.xml.XMLUtils;
@@ -91,12 +102,18 @@ public class MapInfoImpl implements MapInfo {
   protected SoftReference<MapContext> context = null;
 
   public MapInfoImpl(MapSource source, @Nullable Map<String, VariantInfo> variants, Element root)
-      throws InvalidXMLException {
+      throws InvalidXMLException, MapMissingException {
     this.source = source;
     this.variants = variants == null ? createVariantMap(root) : variants;
     this.variant = this.variants.get(source.getVariantId());
 
-    if (variant == null) throw new InvalidXMLException("Could not find variant definition", root);
+    if (variant == null) {
+      throw new MapMissingException(
+          source.getId(), "Variant " + source.getVariantId() + " is no longer defined");
+    }
+
+    // Thrown here so a broken variant doesn't fail the others
+    if (variant instanceof VariantData data && data.worldError != null) throw data.worldError;
 
     this.normalizedName = StringUtils.normalize(variant.getName());
 
@@ -123,15 +140,52 @@ public class MapInfoImpl implements MapInfo {
 
   @NonNull
   private Map<String, VariantInfo> createVariantMap(Element root) throws InvalidXMLException {
+    WorldFolders worlds = new WorldFolders();
+
     LinkedHashMap<String, VariantInfo> variants = new LinkedHashMap<>();
     for (Element el : root.getChildren("variant")) {
-      VariantData vd = new VariantData(root, el);
+      VariantData vd = new VariantData(root, el, worlds);
       if (variants.put(vd.variantId, vd) != null)
         throw new InvalidXMLException("Duplicate variant ids are not allowed", el);
     }
     if (!variants.containsKey(DEFAULT_VARIANT))
-      variants.putFirst(DEFAULT_VARIANT, new VariantData(root, null));
+      variants.putFirst(DEFAULT_VARIANT, new VariantData(root, null, worlds));
     return ImmutableMap.copyOf(variants);
+  }
+
+  private static final class WorldFolders {
+    private final Map<Path, WorldFormat> formats = new HashMap<>();
+    private final Map<Path, OptionalInt> dataVersions = new HashMap<>();
+    private final Map<Path, Map<Path, Long>> files = new HashMap<>();
+
+    WorldFormat format(Path dir) {
+      return formats.computeIfAbsent(dir, d -> {
+        // Recorded before reading, so a change made meanwhile still counts as an update
+        final Map<Path, Long> modified = new HashMap<>();
+        for (String file : WorldFormat.DATA_FILES) {
+          final Path path = d.resolve(file);
+          modified.put(path, path.toFile().lastModified());
+        }
+        files.put(d, modified);
+        return WorldFormat.detect(d);
+      });
+    }
+
+    Map<Path, Long> files(Path dir) {
+      format(dir);
+      return files.get(dir);
+    }
+
+    OptionalInt dataVersion(Path dir) {
+      return dataVersions.computeIfAbsent(dir, d -> {
+        try {
+          return OptionalInt.of(WORLD_STORAGE.getWorldDataVersion(d, format(d)));
+        } catch (IOException e) {
+          PGM.get().getLogger().log(Level.FINE, "Unable to read the world data of " + d, e);
+          return OptionalInt.empty();
+        }
+      });
+    }
   }
 
   @Override
@@ -344,6 +398,54 @@ public class MapInfoImpl implements MapInfo {
     return world == null ? new WorldInfoImpl() : new WorldInfoImpl(world);
   }
 
+  /**
+   * @return why this server can't load the map's world, or null if it can, the XML already rules
+   *     the map out, or the default variant reports the same reason
+   */
+  public @Nullable String getWorldSkipReason() {
+    if (!(variant instanceof VariantData data)) return null;
+    final String reason = worldSkipReason(data);
+    if (reason != null
+        && !DEFAULT_VARIANT.equals(data.variantId)
+        && variants.get(DEFAULT_VARIANT) instanceof VariantData main
+        && Objects.equals(data.world, main.world)
+        && reason.equals(worldSkipReason(main))) {
+      return null;
+    }
+    return reason;
+  }
+
+  public boolean isWorldReadable() {
+    return !(variant instanceof VariantData data) || data.worldReadable;
+  }
+
+  private static @Nullable String worldSkipReason(VariantData data) {
+    final Version server = Platform.MINECRAFT_VERSION;
+    if (!data.serverVersions.contains(server)) {
+      return data.declaredVersions.contains(server)
+          ? "its world needs server " + data.serverVersions.lowerEndpoint() + " or newer"
+          : null;
+    }
+    if (data.worldExceedsMax) {
+      return "its world needs a newer server than its inherited max-server-version";
+    }
+    if (!data.worldReadable) return "its world has no world data this server can read";
+    if (!data.worldSupported) return "its world was saved by a newer server";
+    return null;
+  }
+
+  public Map<Path, Long> getWorldFiles() {
+    // The default variant also reports the support of the others
+    if (!DEFAULT_VARIANT.equals(source.getVariantId()) && variant instanceof VariantData own) {
+      return own.worldFiles;
+    }
+    final Map<Path, Long> files = new HashMap<>();
+    for (VariantInfo info : variants.values()) {
+      if (info instanceof VariantData data) files.putAll(data.worldFiles);
+    }
+    return files;
+  }
+
   protected void setContext(MapContextImpl context) {
     // The first time context is loaded, set properties which can't be
     // parsed until after modules are parsed, like team sizes or tags.
@@ -383,14 +485,25 @@ public class MapInfoImpl implements MapInfo {
 
   private class VariantData implements VariantInfo {
     private static final Version VERSION_1_13 = new Version(1, 13, 0);
+
     private final String variantId;
     private final String mapName;
     private final String mapId;
     private final boolean customId;
     private final String world;
     private final Range<Version> serverVersions;
+    /** The range declared in XML, before the world raises its minimum */
+    private final Range<Version> declaredVersions;
 
-    public VariantData(Element root, @Nullable Element el) throws InvalidXMLException {
+    private final boolean worldSupported;
+    private final boolean worldReadable;
+    private final boolean worldExceedsMax;
+    private final @Nullable InvalidXMLException worldError;
+
+    private final Map<Path, Long> worldFiles;
+
+    public VariantData(Element root, @Nullable Element el, WorldFolders worlds)
+        throws InvalidXMLException {
       String name = assertNotNull(Node.fromRequiredChildOrAttr(root, "name").getValueNormalize());
       String slug = assertNotNull(root).getChildTextNormalize("slug");
       Node minVer = Node.fromAttr(root, "min-server-version");
@@ -419,13 +532,64 @@ public class MapInfoImpl implements MapInfo {
         minVer = fallback(Node.fromAttr(el, "min-server-version"), minVer);
         maxVer = fallback(Node.fromAttr(el, "max-server-version"), maxVer);
       }
+      // The root's min also covers variants that use the root's world
+      Node ownMinVer = world == null ? minVer : Node.fromAttr(el, "min-server-version");
+      Node ownMaxVer =
+          DEFAULT_VARIANT.equals(variantId) ? maxVer : Node.fromAttr(el, "max-server-version");
       this.customId = slug != null;
       this.mapId = assertNotNull(slug != null ? slug : StringUtils.slugify(mapName));
 
-      this.serverVersions = XMLUtils.parseClosedRange(
-          fallback(minVer, maxVer),
-          parseOrInferMinimumVersion(source, minVer),
-          XMLUtils.parseSemanticVersion(maxVer));
+      var sourceDir = source.getAbsoluteDir();
+      var worldDir = world != null ? sourceDir.resolve(world) : sourceDir;
+      final InvalidXMLException error = world != null && !Files.isDirectory(worldDir)
+          ? new InvalidXMLException(
+              "World folder '" + world + "' does not exist", el.getAttribute("world"))
+          : null;
+      this.worldFiles = worlds.files(worldDir);
+      final OptionalInt dataVersion = worlds.dataVersion(worldDir);
+      this.worldReadable = dataVersion.isPresent();
+      this.worldSupported =
+          worldReadable && dataVersion.getAsInt() <= WORLD_STORAGE.getServerDataVersion();
+
+      final Version declaredMin = XMLUtils.parseSemanticVersion(minVer);
+      Version minVersion = declaredMin;
+      Version maxVersion = XMLUtils.parseSemanticVersion(maxVer);
+
+      Version required = requiredVersion(worlds, worldDir, ownMinVer != null);
+      if (required != null) {
+        if (maxVersion != null && required.isNewerThan(maxVersion)) {
+          if (ownMaxVer == null) {
+            // An inherited max only rules out this variant, so it's not an error
+            this.worldError = error;
+            this.worldExceedsMax = true;
+            this.serverVersions =
+                XMLUtils.parseClosedRange(fallback(minVer, maxVer), minVersion, maxVersion);
+            this.declaredVersions = serverVersions;
+            return;
+          }
+          String requirement = worlds.format(worldDir) == WorldFormat.DIMENSION
+              ? "Dimension format worlds require"
+              : "Worlds with data version " + worlds.dataVersion(worldDir).getAsInt() + " require";
+          this.worldError = new InvalidXMLException(
+              requirement + " server version " + required + " or newer, but max-server-version is "
+                  + maxVersion,
+              maxVer);
+          this.worldExceedsMax = true;
+          this.serverVersions =
+              XMLUtils.parseClosedRange(fallback(minVer, maxVer), minVersion, maxVersion);
+          this.declaredVersions = serverVersions;
+          return;
+        }
+        if (minVersion == null || minVersion.isOlderThan(required)) minVersion = required;
+      }
+
+      this.worldError = error;
+      this.worldExceedsMax = false;
+      this.serverVersions =
+          XMLUtils.parseClosedRange(fallback(minVer, maxVer), minVersion, maxVersion);
+      this.declaredVersions = minVersion == declaredMin
+          ? serverVersions
+          : XMLUtils.parseClosedRange(fallback(minVer, maxVer), declaredMin, maxVersion);
     }
 
     static <T> T fallback(T obj, T fallback) {
@@ -462,17 +626,22 @@ public class MapInfoImpl implements MapInfo {
       return serverVersions;
     }
 
-    @Nullable
-    private Version parseOrInferMinimumVersion(MapSource source, @Nullable Node minVer)
-        throws InvalidXMLException {
-      if (minVer != null) return XMLUtils.parseSemanticVersion(minVer);
-      /* Infer the map version from the DataVersion field in level.dat. If 1.13+, set that as
-      the min version to avoid legacy servers crashing when loading the chunks. */
-      var sourceDir = source.getAbsoluteDir();
-      var levelDat = (world != null ? sourceDir.resolve(world) : sourceDir).resolve("level.dat");
+    @Override
+    public boolean isServerSupported() {
+      return !worldExceedsMax && worldSupported && VariantInfo.super.isServerSupported();
+    }
 
-      var mapDataVersion = MISC_UTILS.getWorldDataVersion(levelDat);
-      if (mapDataVersion >= DataVersions.V1_13) return VERSION_1_13;
+    @Nullable
+    private static Version requiredVersion(WorldFolders worlds, Path worldDir, boolean ownMin) {
+      if (worlds.format(worldDir) == WorldFormat.DIMENSION) {
+        return WorldFormat.DIMENSION_MIN_VERSION;
+      }
+      // Avoid legacy servers crashing when loading chunks of post-flattening maps
+      if (ownMin) return null;
+      final OptionalInt dataVersion = worlds.dataVersion(worldDir);
+      if (dataVersion.isPresent() && dataVersion.getAsInt() >= DataVersions.V1_13) {
+        return VERSION_1_13;
+      }
       return null;
     }
   }
