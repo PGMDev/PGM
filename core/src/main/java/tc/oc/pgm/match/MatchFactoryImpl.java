@@ -250,7 +250,6 @@ public class MatchFactoryImpl implements MatchFactory, Callable<Match> {
 
     @Override
     public void revert() {
-      counter.getAndDecrement();
       FileUtils.delete(getDirectory());
     }
   }

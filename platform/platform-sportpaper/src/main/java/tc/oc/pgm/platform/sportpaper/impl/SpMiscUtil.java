@@ -5,12 +5,14 @@ import static tc.oc.pgm.util.platform.Supports.Priority.HIGH;
 import static tc.oc.pgm.util.platform.Supports.Variant.SPORTPAPER;
 
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
+import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import net.kyori.adventure.key.Key;
 import net.minecraft.server.v1_8_R3.EntityPotion;
 import net.minecraft.server.v1_8_R3.NBTCompressedStreamTools;
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
@@ -100,6 +102,11 @@ public class SpMiscUtil implements MiscUtils {
       // In case we cannot read the level.dat file, return a constant
       return DataVersions.LEGACY;
     }
+  }
+
+  @Override
+  public List<File> getWorldDirectories() {
+    return List.of(Bukkit.getWorldContainer());
   }
 
   @Override
