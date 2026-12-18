@@ -3,6 +3,8 @@ package tc.oc.pgm.platform.modern.impl;
 import static tc.oc.pgm.util.platform.Supports.Variant.PAPER;
 
 import com.destroystokyo.paper.event.entity.EntityRemoveFromWorldEvent;
+import io.papermc.paper.world.PaperWorldLoader;
+import java.io.File;
 import java.nio.file.Path;
 import java.util.List;
 import net.kyori.adventure.key.Key;
@@ -10,11 +12,14 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtUtils;
+import org.bukkit.Bukkit;
 import org.bukkit.ExplosionResult;
 import org.bukkit.Location;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Registry;
 import org.bukkit.Sound;
 import org.bukkit.block.Block;
+import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
@@ -95,6 +100,16 @@ public class ModernMiscUtil implements MiscUtils {
       // In case we cannot read the level.dat file, return a constant
       return DataVersions.LEGACY;
     }
+  }
+
+  @Override
+  public List<File> getWorldDirectories() {
+    var console = ((CraftServer) Bukkit.getServer()).getServer();
+    // Probe a non-existent dimension to get the dimension root folder
+    var dummyKey = PaperWorldLoader.dimensionKey(new NamespacedKey("pgm", "dummy"));
+    var dimensionRoot =
+        console.storageSource.getDimensionPath(dummyKey).getParent().toFile();
+    return List.of(dimensionRoot, Bukkit.getWorldContainer());
   }
 
   @Override

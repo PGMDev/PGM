@@ -938,6 +938,7 @@ public class MatchImpl implements Match {
     if (world == null) return;
 
     final String worldName = world.getName();
+    final File oldMatchFolder = world.getWorldFolder();
     NMS_HACKS.cleanupWorld(world);
     if (PGM.get().getServer().unloadWorld(worldName, false)) {
       logger.fine("Successfully unloaded " + worldName);
@@ -946,7 +947,6 @@ public class MatchImpl implements Match {
           Level.SEVERE, "Unable to unload world " + worldName + " (this can cause memory leaks!)");
     }
 
-    final File oldMatchFolder = new File(PGM.get().getServer().getWorldContainer(), worldName);
     if (oldMatchFolder.exists()) {
       FileUtils.delete(oldMatchFolder);
     }
