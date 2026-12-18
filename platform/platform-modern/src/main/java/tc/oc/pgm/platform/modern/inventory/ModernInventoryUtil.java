@@ -16,6 +16,7 @@ import net.minecraft.world.item.Item;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.craftbukkit.CraftRegistry;
+import org.bukkit.craftbukkit.entity.CraftVillager;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.inventory.CraftItemType;
 import org.bukkit.entity.Player;
@@ -65,25 +66,13 @@ public class ModernInventoryUtil implements InventoryUtils.InventoryUtilsPlatfor
   @Override
   public boolean openVillager(Villager villager, Player viewer) {
     Merchant merchant = Bukkit.createMerchant(villager.customName());
-    merchant.setRecipes(
-        villager.getRecipes().stream().map(ModernInventoryUtil::copyRecipe).toList());
+    // Copy the offers so trading doesn't use the villager's own trades
+    merchant.setRecipes(((CraftVillager) villager)
+        .getHandle().getOffers().stream()
+            .map(offer -> (MerchantRecipe) offer.copy().asBukkit())
+            .toList());
     viewer.openMerchant(merchant, true);
     return true;
-  }
-
-  private static MerchantRecipe copyRecipe(MerchantRecipe recipe) {
-    var copy = new MerchantRecipe(
-        recipe.getResult(),
-        recipe.getUses(),
-        recipe.getMaxUses(),
-        recipe.hasExperienceReward(),
-        recipe.getVillagerExperience(),
-        recipe.getPriceMultiplier(),
-        recipe.getDemand(),
-        recipe.getSpecialPrice(),
-        recipe.shouldIgnoreDiscounts());
-    copy.setIngredients(recipe.getIngredients());
-    return copy;
   }
 
   @Override

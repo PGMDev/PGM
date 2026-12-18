@@ -17,8 +17,8 @@ public final class DataVersions {
   /** 1.13 */
   public static final int V1_13 = 1519;
 
-  /** 1.14 */
-  public static final int V1_14 = 1952;
+  /** Snapshot 18w49a */
+  public static final int V18W49A = 1916;
 
   /** 1.18 Experimental Snapshot 1 */
   public static final int V1_18_EXP_1 = 2825;
