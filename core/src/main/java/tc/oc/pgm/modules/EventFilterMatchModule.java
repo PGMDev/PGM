@@ -210,7 +210,9 @@ public class EventFilterMatchModule implements MatchModule, Listener {
 
   @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
   public void onArmorStandInteract(final PlayerInteractAtEntityEvent event) {
-    cancelUnlessInteracting(event, event.getPlayer());
+    if (cancelUnlessInteracting(event, event.getPlayer())) {
+      callObserverInteractEvent(event);
+    }
   }
 
   @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
