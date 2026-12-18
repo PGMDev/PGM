@@ -13,10 +13,8 @@ import net.minecraft.commands.arguments.item.ItemParser;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.craftbukkit.CraftRegistry;
-import org.bukkit.craftbukkit.entity.CraftVillager;
 import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.inventory.CraftItemType;
 import org.bukkit.entity.Player;
@@ -29,8 +27,7 @@ import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.Merchant;
-import org.bukkit.inventory.MerchantRecipe;
+import org.bukkit.inventory.MenuType;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.inventory.meta.PotionMeta;
 import org.bukkit.potion.PotionEffect;
@@ -64,14 +61,14 @@ public class ModernInventoryUtil implements InventoryUtils.InventoryUtilsPlatfor
   }
 
   @Override
-  public boolean openVillager(Villager villager, Player viewer) {
-    Merchant merchant = Bukkit.createMerchant(villager.customName());
-    // Copy the offers so trading doesn't use the villager's own trades
-    merchant.setRecipes(((CraftVillager) villager)
-        .getHandle().getOffers().stream()
-            .map(offer -> (MerchantRecipe) offer.copy().asBukkit())
-            .toList());
-    viewer.openMerchant(merchant, true);
+  public boolean openVillagerCopy(Villager villager, Player viewer) {
+    //noinspection UnstableApiUsage
+    MenuType.MERCHANT
+        .builder()
+        .merchant((Villager) villager.copy())
+        .checkReachable(false)
+        .build(viewer)
+        .open();
     return true;
   }
 

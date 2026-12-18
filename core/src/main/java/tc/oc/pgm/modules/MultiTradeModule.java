@@ -36,9 +36,10 @@ public class MultiTradeModule implements MapModule<MultiTradeMatchModule> {
     @Override
     public MultiTradeModule parse(MapFactory factory, Logger logger, Document doc)
         throws InvalidXMLException {
+      var parser = factory.getParser();
       Filter filter = StaticFilter.ALLOW;
       for (Element el : doc.getRootElement().getChildren("multitrade")) {
-        filter = factory.getParser().filter(el, "filter").optional(filter);
+        filter = parser.filter(el, "filter").optional(filter);
       }
       return new MultiTradeModule(filter);
     }

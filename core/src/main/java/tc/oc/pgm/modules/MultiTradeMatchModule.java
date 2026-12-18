@@ -32,7 +32,7 @@ public class MultiTradeMatchModule implements MatchModule, Listener {
   }
 
   private boolean isMultiTrade(@Nullable Event event, Villager villager) {
-    return !filter.query(new EntityQuery(event, villager)).isDenied();
+    return filter.query(new EntityQuery(event, villager)).isAllowed();
   }
 
   @EventHandler(priority = EventPriority.NORMAL, ignoreCancelled = true)
@@ -43,7 +43,7 @@ public class MultiTradeMatchModule implements MatchModule, Listener {
 
       event.setCancelled(true);
       try {
-        if (INVENTORY_UTILS.openVillager(villager, event.getPlayer())) return;
+        if (INVENTORY_UTILS.openVillagerCopy(villager, event.getPlayer())) return;
 
         logger.log(Level.WARNING, "<multitrade/> is not compatible with your server version");
         ok = false;
