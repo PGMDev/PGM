@@ -37,7 +37,7 @@ public class SpInventoryUtil implements InventoryUtils.InventoryUtilsPlatform {
   }
 
   @Override
-  public boolean openVillager(Villager villager, Player viewer) {
+  public boolean openVillagerCopy(Villager villager, Player viewer) {
     viewer.openMerchantCopy(villager);
     return true;
   }

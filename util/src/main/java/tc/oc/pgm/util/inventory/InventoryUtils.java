@@ -200,7 +200,11 @@ public final class InventoryUtils {
 
     void setUnbreakable(ItemMeta meta, boolean unbreakable);
 
-    boolean openVillager(Villager villager, Player viewer);
+    /// Opens a copy of the villager, not the real one, with all the intended side effects:
+    /// - Multiple players are able to open the same villager
+    /// - Villager won't gain or lose any xp/level
+    /// - Stock won't run-out, price won't change based on demand
+    boolean openVillagerCopy(Villager villager, Player viewer);
 
     ItemStack craftItemCopy(ItemStack item);
 

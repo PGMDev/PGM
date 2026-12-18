@@ -128,9 +128,8 @@ public class ViewInventoryMatchModule implements MatchModule, Listener {
 
       event.setCancelled(true);
 
-      if (event.getClickedEntity() instanceof Villager) {
-        INVENTORY_UTILS.openVillager(
-            (Villager) event.getClickedEntity(), event.getPlayer().getBukkit());
+      if (event.getClickedEntity() instanceof Villager villager) {
+        INVENTORY_UTILS.openVillagerCopy(villager, event.getPlayer().getBukkit());
         return;
       }
 
