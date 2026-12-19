@@ -229,4 +229,9 @@ public class SpNMSHacks implements NMSHacks {
   public int allocateEntityId() {
     return Bukkit.allocateEntityId();
   }
+
+  @Override
+  public boolean isLegacyWorld(World world) {
+    return true;
+  }
 }

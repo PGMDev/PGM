@@ -63,4 +63,6 @@ public interface NMSHacks {
   int getMaxWorldSize(World world);
 
   int allocateEntityId();
+
+  boolean isLegacyWorld(World world);
 }
