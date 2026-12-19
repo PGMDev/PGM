@@ -65,8 +65,10 @@ public class WorldSnapshot {
   public void saveSnapshot(ChunkVector cv, @Nullable BlockState oldState) {
     chunkSnapshots.computeIfAbsent(cv, vec -> {
       Chunk chunk = vec.getChunk(world);
-      NMS_HACKS.postProcessChunk(chunk);
-      if (oldState == null) return chunk.getChunkSnapshot(false, false, false);
+      if (oldState == null) {
+        NMS_HACKS.postProcessChunk(chunk);
+        return chunk.getChunkSnapshot(false, false, false);
+      }
 
       // ChunkSnapshot will have the post-event state unless we revert
       Block block = oldState.getBlock();
@@ -76,9 +78,14 @@ public class WorldSnapshot {
       boolean isModified = !old.equals(current);
       if (isModified) old.applyTo(block, false);
 
+      // Post-process with the old block in place, so connections to it are kept in the snapshot
+      boolean postProcessed = NMS_HACKS.postProcessChunk(chunk);
       var snap = chunk.getChunkSnapshot(false, false, false);
 
-      if (isModified) current.applyTo(block, false);
+      if (isModified) {
+        current.applyTo(block, false);
+        if (postProcessed) NMS_HACKS.updateNeighbourShapes(block);
+      }
 
       return snap;
     });

@@ -38,7 +38,11 @@ public interface NMSHacks {
 
   List<Block> getBlocks(Chunk bukkitChunk, Material material);
 
-  default void postProcessChunk(Chunk chunk) {}
+  default boolean postProcessChunk(Chunk chunk) {
+    return false;
+  }
+
+  default void updateNeighbourShapes(Block block) {}
 
   void setSkullMetaOwner(SkullMeta meta, String name, UUID uuid, Skin skin);
 
