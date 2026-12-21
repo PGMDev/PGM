@@ -37,8 +37,10 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.phys.Vec3;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Nameable;
 import org.bukkit.NamespacedKey;
@@ -52,10 +54,13 @@ import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.craftbukkit.generator.CraftWorldInfo;
 import org.bukkit.craftbukkit.util.CraftMagicNumbers;
 import org.bukkit.craftbukkit.util.CraftNamespacedKey;
+import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TNTPrimed;
 import org.bukkit.event.player.PlayerPickupArrowEvent;
 import org.bukkit.event.player.PlayerPickupItemEvent;
 import org.bukkit.generator.BiomeProvider;
@@ -97,10 +102,27 @@ public class ModernNMSHacks implements NMSHacks {
 
   @Override
   public void freezeEntity(Entity entity) {
-    if (((CraftEntity) entity).getHandle() instanceof Mob mob) {
-      mob.setNoAi(true);
-      mob.setNoGravity(true);
+    entity.setGravity(false);
+    entity.setPersistent(false);
+    if (entity instanceof LivingEntity living) {
+      living.setRemoveWhenFarAway(false);
+      living.setCanPickupItems(false);
     }
+    if (entity instanceof Chicken chicken) chicken.setEggLayTime(Integer.MAX_VALUE);
+    if (entity instanceof TNTPrimed tnt) tnt.setFuseTicks(Integer.MAX_VALUE);
+
+    var handle = ((CraftEntity) entity).getHandle();
+    if (handle instanceof Mob mob) mob.setNoAi(true);
+  }
+
+  @Override
+  public void tickFrozenEntity(Entity entity, Location location) {
+    var handle = ((CraftEntity) entity).getHandle();
+    handle.setDeltaMovement(Vec3.ZERO);
+    handle.hurtMarked = false;
+    handle.fallDistance = 0;
+    handle.snapTo(
+        location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
   }
 
   @Override
