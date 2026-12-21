@@ -8,14 +8,17 @@ import java.lang.reflect.Modifier;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 import net.minecraft.server.v1_8_R3.ChunkSection;
 import net.minecraft.server.v1_8_R3.EntityArrow;
 import net.minecraft.server.v1_8_R3.EntityChicken;
 import net.minecraft.server.v1_8_R3.EntityFireball;
 import net.minecraft.server.v1_8_R3.EntityFireworks;
 import net.minecraft.server.v1_8_R3.EntityInsentient;
+import net.minecraft.server.v1_8_R3.EntityTypes;
 import net.minecraft.server.v1_8_R3.IBlockData;
 import net.minecraft.server.v1_8_R3.IDataManager;
+import net.minecraft.server.v1_8_R3.NBTTagCompound;
 import net.minecraft.server.v1_8_R3.ServerNBTManager;
 import net.minecraft.server.v1_8_R3.WorldData;
 import net.minecraft.server.v1_8_R3.WorldServer;
@@ -41,6 +44,7 @@ import org.bukkit.entity.Firework;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TNTPrimed;
+import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.player.PlayerPickupItemEvent;
 import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
@@ -48,6 +52,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.util.chunk.NullChunkGenerator;
 import tc.oc.pgm.util.material.BlockMaterialData;
 import tc.oc.pgm.util.nms.NMSHacks;
@@ -70,6 +75,27 @@ public class SpNMSHacks implements NMSHacks {
   @Override
   public boolean isCraftItemArrowEntity(PlayerPickupItemEvent event) {
     return ((CraftItem) event.getItem()).getHandle() instanceof EntityArrow;
+  }
+
+  @Override
+  public @Nullable Function<Location, Entity> copyEntity(Entity entity) {
+    NBTTagCompound saved = new NBTTagCompound();
+    if (!((CraftEntity) entity).getHandle().c(saved)) return null;
+    saved.remove("UUIDMost");
+    saved.remove("UUIDLeast");
+
+    return location -> {
+      WorldServer world = ((CraftWorld) location.getWorld()).getHandle();
+      var copy = EntityTypes.a((NBTTagCompound) saved.clone(), world);
+      copy.setPositionRotation(
+          location.getX(),
+          location.getY(),
+          location.getZ(),
+          location.getYaw(),
+          location.getPitch());
+      world.addEntity(copy, SpawnReason.CUSTOM);
+      return copy.getBukkitEntity();
+    };
   }
 
   @Override

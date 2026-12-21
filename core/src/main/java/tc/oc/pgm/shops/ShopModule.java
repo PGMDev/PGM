@@ -3,7 +3,6 @@ package tc.oc.pgm.shops;
 import static net.kyori.adventure.text.Component.translatable;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -50,17 +49,15 @@ public class ShopModule implements MapModule<ShopMatchModule> {
 
   private static final Collection<MapTag> TAGS = ImmutableList.of(new MapTag("shops", "Shops"));
 
-  private final ImmutableMap<String, Shop> shops;
   private final ImmutableSet<ShopKeeper> shopKeepers;
 
-  public ShopModule(Map<String, Shop> shops, Set<ShopKeeper> keepers) {
-    this.shops = ImmutableMap.copyOf(shops);
+  public ShopModule(Set<ShopKeeper> keepers) {
     this.shopKeepers = ImmutableSet.copyOf(keepers);
   }
 
   @Override
   public ShopMatchModule createMatchModule(Match match) {
-    return new ShopMatchModule(match, shops, shopKeepers);
+    return new ShopMatchModule(match, shopKeepers);
   }
 
   @Override
@@ -127,7 +124,7 @@ public class ShopModule implements MapModule<ShopMatchModule> {
         keepers.add(new ShopKeeper(name, location, mob, shop));
       }
 
-      return shops.isEmpty() ? null : new ShopModule(shops, keepers);
+      return shops.isEmpty() ? null : new ShopModule(keepers);
     }
   }
 
