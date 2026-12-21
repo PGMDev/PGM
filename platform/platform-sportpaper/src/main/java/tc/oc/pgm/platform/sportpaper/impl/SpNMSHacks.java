@@ -10,16 +10,18 @@ import java.util.List;
 import java.util.UUID;
 import net.minecraft.server.v1_8_R3.ChunkSection;
 import net.minecraft.server.v1_8_R3.EntityArrow;
+import net.minecraft.server.v1_8_R3.EntityChicken;
 import net.minecraft.server.v1_8_R3.EntityFireball;
 import net.minecraft.server.v1_8_R3.EntityFireworks;
+import net.minecraft.server.v1_8_R3.EntityInsentient;
 import net.minecraft.server.v1_8_R3.IBlockData;
 import net.minecraft.server.v1_8_R3.IDataManager;
-import net.minecraft.server.v1_8_R3.NBTTagCompound;
 import net.minecraft.server.v1_8_R3.ServerNBTManager;
 import net.minecraft.server.v1_8_R3.WorldData;
 import net.minecraft.server.v1_8_R3.WorldServer;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
@@ -32,10 +34,13 @@ import org.bukkit.craftbukkit.v1_8_R3.entity.CraftFirework;
 import org.bukkit.craftbukkit.v1_8_R3.entity.CraftItem;
 import org.bukkit.craftbukkit.v1_8_R3.entity.CraftPlayer;
 import org.bukkit.craftbukkit.v1_8_R3.util.CraftMagicNumbers;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TNTPrimed;
 import org.bukkit.event.player.PlayerPickupItemEvent;
 import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
@@ -69,12 +74,33 @@ public class SpNMSHacks implements NMSHacks {
 
   @Override
   public void freezeEntity(Entity entity) {
-    net.minecraft.server.v1_8_R3.Entity nmsEntity = ((CraftEntity) entity).getHandle();
-    NBTTagCompound tag = new NBTTagCompound();
-    nmsEntity.c(tag); // save to tag
-    tag.setBoolean("NoAI", true);
-    tag.setBoolean("NoGravity", true);
-    nmsEntity.f(tag); // load from tag
+    if (entity instanceof LivingEntity living) {
+      living.setRemoveWhenFarAway(false);
+      living.setCanPickupItems(false);
+    }
+    if (entity instanceof ArmorStand stand) stand.setGravity(false);
+    if (entity instanceof TNTPrimed tnt) tnt.setFuseTicks(Integer.MAX_VALUE);
+
+    // setNoAi
+    var handle = ((CraftEntity) entity).getHandle();
+    if (handle instanceof EntityInsentient insentient) insentient.k(true);
+
+    // setEggLayTime
+    if (handle instanceof EntityChicken chicken) chicken.bs = Integer.MAX_VALUE;
+
+    // Set head and body yaw
+    handle.f(handle.yaw);
+    handle.g(handle.yaw);
+  }
+
+  @Override
+  public void tickFrozenEntity(Entity entity, Location location) {
+    var handle = ((CraftEntity) entity).getHandle();
+    handle.motX = handle.motY = handle.motZ = 0;
+    handle.velocityChanged = false;
+    handle.fallDistance = 0;
+    handle.setPositionRotation(
+        location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
   }
 
   @Override
