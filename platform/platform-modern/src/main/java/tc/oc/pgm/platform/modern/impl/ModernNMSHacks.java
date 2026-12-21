@@ -7,6 +7,7 @@ import static tc.oc.pgm.util.platform.Supports.Variant.PAPER;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.Dynamic;
+import io.papermc.paper.entity.EntitySerializationFlag;
 import io.papermc.paper.world.PaperWorldLoader;
 import io.papermc.paper.world.migration.WorldFolderMigration;
 import java.io.IOException;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import net.minecraft.core.Registry;
@@ -61,6 +63,7 @@ import org.bukkit.entity.Firework;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.TNTPrimed;
+import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.player.PlayerPickupArrowEvent;
 import org.bukkit.event.player.PlayerPickupItemEvent;
 import org.bukkit.generator.BiomeProvider;
@@ -98,6 +101,20 @@ public class ModernNMSHacks implements NMSHacks {
   @Override
   public boolean isCraftItemArrowEntity(PlayerPickupItemEvent event) {
     return event instanceof PlayerPickupArrowEvent;
+  }
+
+  @Override
+  @SuppressWarnings("deprecation")
+  public Function<Location, Entity> copyEntity(Entity entity) {
+    // Frozen entities are not persistent, so saving them has to be forced
+    byte[] saved = Bukkit.getUnsafe()
+        .serializeEntity(entity, EntitySerializationFlag.FORCE, EntitySerializationFlag.MISC);
+
+    return location -> {
+      Entity copy = Bukkit.getUnsafe().deserializeEntity(saved, location.getWorld());
+      copy.spawnAt(location, SpawnReason.CUSTOM);
+      return copy;
+    };
   }
 
   @Override

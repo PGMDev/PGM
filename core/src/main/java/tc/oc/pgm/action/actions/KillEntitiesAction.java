@@ -10,6 +10,7 @@ import tc.oc.pgm.api.player.MatchPlayer;
 import tc.oc.pgm.entity.FrozenEntity;
 import tc.oc.pgm.filters.query.EntityQuery;
 import tc.oc.pgm.payload.Payload;
+import tc.oc.pgm.shops.ShopMatchModule;
 import tc.oc.pgm.tracker.TrackerMatchModule;
 
 public class KillEntitiesAction extends AbstractAction<Match> {
@@ -25,6 +26,7 @@ public class KillEntitiesAction extends AbstractAction<Match> {
 
   @Override
   public void trigger(Match match, ActionContext context) {
+    ShopMatchModule shops = match.getModule(ShopMatchModule.class);
     for (Entity entity : match.getWorld().getEntities()) {
       if (entity instanceof Player) {
         MatchPlayer player = players ? match.getParticipant(entity) : null;
@@ -34,9 +36,15 @@ public class KillEntitiesAction extends AbstractAction<Match> {
         continue;
       }
 
-      if (Payload.isPayload(entity) || FrozenEntity.isFrozen(entity)) continue;
+      if (Payload.isPayload(entity)) continue;
       if (!matches(new EntityQuery(entity), context)) continue;
-      entity.remove();
+
+      if (!FrozenEntity.isFrozen(entity)) {
+        entity.remove();
+      } else if (shops != null) {
+        // Other frozen entities are exempt
+        shops.removeKeeper(entity);
+      }
     }
   }
 
