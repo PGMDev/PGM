@@ -34,6 +34,10 @@ public interface PlayerUtils {
 
   double getAbsorption(LivingEntity entity);
 
+  default void setAbsorptionCap(Player player, double cap) {}
+
+  void setAbsorptionAfterRemoval(LivingEntity entity, double health, int amplifier);
+
   void showInvisibles(Player player, boolean showInvisibles);
 
   void setAffectsSpawning(Player player, boolean affectsSpawning);

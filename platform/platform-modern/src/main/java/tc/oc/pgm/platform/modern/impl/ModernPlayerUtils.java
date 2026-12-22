@@ -83,12 +83,34 @@ public class ModernPlayerUtils implements PlayerUtils {
 
   @Override
   public void setAbsorption(LivingEntity entity, double health) {
-    entity.setAbsorptionAmount((float) health);
+    entity.setAbsorptionAmount(Math.max(0, health));
   }
 
   @Override
   public double getAbsorption(LivingEntity entity) {
     return entity.getAbsorptionAmount();
+  }
+
+  private final Identifier ABSORPTION_CAP =
+      Identifier.fromNamespaceAndPath("pgm", "custom_absorption_cap");
+
+  @Override
+  public void setAbsorptionCap(Player player, double cap) {
+    var nmsPlayer = ((CraftPlayer) player).getHandle();
+    var attr = nmsPlayer.getAttributes().getInstance(Attributes.MAX_ABSORPTION);
+    if (attr == null) return;
+    if (cap > 0) {
+      attr.addOrUpdateTransientModifier(
+          new AttributeModifier(ABSORPTION_CAP, cap, AttributeModifier.Operation.ADD_VALUE));
+    } else {
+      attr.removeModifier(ABSORPTION_CAP);
+    }
+  }
+
+  @Override
+  public void setAbsorptionAfterRemoval(LivingEntity entity, double health, int amplifier) {
+    // Removing the effect only lowers the cap, it doesn't subtract any absorption
+    setAbsorption(entity, health);
   }
 
   @Override

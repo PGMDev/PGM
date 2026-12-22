@@ -89,6 +89,12 @@ public class SpPlayerUtils implements PlayerUtils, PacketSender {
   }
 
   @Override
+  public void setAbsorptionAfterRemoval(LivingEntity entity, double health, int amplifier) {
+    // Removing the effect subtracts the same amount of absorption that it initially added
+    setAbsorption(entity, health + 4 * (1 + amplifier));
+  }
+
+  @Override
   public void showInvisibles(Player player, boolean showInvisibles) {
     player.showInvisibles(showInvisibles);
   }
