@@ -49,9 +49,11 @@ import org.bukkit.craftbukkit.CraftChunk;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.entity.CraftEntity;
+import org.bukkit.craftbukkit.entity.CraftFireball;
 import org.bukkit.craftbukkit.generator.CraftWorldInfo;
 import org.bukkit.craftbukkit.util.CraftMagicNumbers;
 import org.bukkit.craftbukkit.util.CraftNamespacedKey;
+import org.bukkit.entity.AbstractWindCharge;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
@@ -106,7 +108,10 @@ public class ModernNMSHacks implements NMSHacks {
 
   @Override
   public void setFireballDirection(Fireball entity, Vector direction) {
-    entity.setAcceleration(direction.multiply(0.1D));
+    // Wind charges are fireballs, but don't accelerate
+    if (entity instanceof AbstractWindCharge) return;
+    // Fireball#setAcceleration would also overwrite the velocity
+    ((CraftFireball) entity).getHandle().accelerationPower = direction.length() * 0.1D;
   }
 
   @Override
