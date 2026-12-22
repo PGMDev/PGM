@@ -13,6 +13,7 @@ import tc.oc.pgm.util.ClassLogger;
 import tc.oc.pgm.util.TimeUtils;
 import tc.oc.pgm.util.bukkit.PotionEffects;
 import tc.oc.pgm.util.bukkit.Sounds;
+import tc.oc.pgm.util.event.entity.PotionEffectAddEvent;
 import tc.oc.pgm.util.event.entity.PotionEffectRemoveEvent;
 
 public class ShieldPlayerModule implements Tickable {
@@ -109,11 +110,30 @@ public class ShieldPlayerModule implements Tickable {
     }
   }
 
+  /**
+   * If the effect being added is a new absorption effect, which should go on top of the shield.
+   * Changing an already active effect doesn't add any more absorption.
+   */
+  boolean isStacking(PotionEffectAddEvent event) {
+    return PotionEffects.ABSORPTION.equals(event.getEffect().getType())
+        && !bukkit.hasPotionEffect(PotionEffects.ABSORPTION);
+  }
+
+  void onEvent(PotionEffectAddEvent event) {
+    if (isStacking(event)) {
+      int amplifier = event.getEffect().getAmplifier();
+      PLAYER_UTILS.setAbsorptionAfterAddition(
+          bukkit, getAbsorption() + 4 * (1 + amplifier), amplifier);
+    }
+  }
+
   void onEvent(PotionEffectRemoveEvent event) {
-    // Taking away the effect's absorption should not eat into the shield
+    // Taking away the effect's absorption should not eat into the shield, nor restore lost hearts
     if (PotionEffects.ABSORPTION.equals(event.getEffect().getType())) {
       int amplifier = event.getEffect().getAmplifier();
-      double remaining = Math.max(shieldHealth, getAbsorption() - 4 * (1 + amplifier));
+      double absorption = getAbsorption();
+      double remaining =
+          Math.max(Math.min(shieldHealth, absorption), absorption - 4 * (1 + amplifier));
       logger.fine("Absorption " + amplifier + " effect removed: shield=" + shieldHealth
           + " remaining=" + remaining);
       PLAYER_UTILS.setAbsorptionAfterRemoval(bukkit, remaining, amplifier);

@@ -17,6 +17,7 @@ import tc.oc.pgm.api.time.Tick;
 import tc.oc.pgm.events.ListenerScope;
 import tc.oc.pgm.spawns.events.ParticipantDespawnEvent;
 import tc.oc.pgm.util.ClassLogger;
+import tc.oc.pgm.util.event.entity.PotionEffectAddEvent;
 import tc.oc.pgm.util.event.entity.PotionEffectRemoveEvent;
 
 @ListenerScope(MatchScope.LOADED)
@@ -34,6 +35,15 @@ public class ShieldMatchModule implements MatchModule, Listener, Tickable {
   ShieldPlayerModule getShield(Entity player) {
     MatchPlayer matchPlayer = match.getPlayer(player);
     return matchPlayer == null ? null : playerShields.get(matchPlayer);
+  }
+
+  public boolean hasShield(Entity player) {
+    return getShield(player) != null;
+  }
+
+  public boolean isStackingOnShield(PotionEffectAddEvent event) {
+    ShieldPlayerModule shield = getShield(event.getEntity());
+    return shield != null && shield.isStacking(event);
   }
 
   public void applyShield(MatchPlayer player, ShieldParameters parameters) {
@@ -64,6 +74,12 @@ public class ShieldMatchModule implements MatchModule, Listener, Tickable {
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onDamage(EntityDamageEvent event) {
+    ShieldPlayerModule shield = getShield(event.getEntity());
+    if (shield != null) shield.onEvent(event);
+  }
+
+  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+  public void onPotionAdd(PotionEffectAddEvent event) {
     ShieldPlayerModule shield = getShield(event.getEntity());
     if (shield != null) shield.onEvent(event);
   }
