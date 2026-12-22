@@ -50,11 +50,13 @@ public class ShieldPlayerModule implements Tickable {
   }
 
   public void apply() {
+    PLAYER_UTILS.setAbsorptionCap(bukkit, parameters.maxHealth);
     addAbsorption(shieldHealth);
   }
 
   public void remove() {
     addAbsorption(-shieldHealth);
+    PLAYER_UTILS.setAbsorptionCap(bukkit, 0);
   }
 
   /**
@@ -108,22 +110,13 @@ public class ShieldPlayerModule implements Tickable {
   }
 
   void onEvent(PotionEffectRemoveEvent event) {
-    // The NMS code assumes that a potion effect is the only way to get
-    // absorption hearts, so when the effect is removed, it simply removes
-    // the same amount of absorption that it added initially. If any of that
-    // eats into the shield, we refund the difference.
+    // Taking away the effect's absorption should not eat into the shield
     if (PotionEffects.ABSORPTION.equals(event.getEffect().getType())) {
-      double newAbsorption =
-          Math.max(0, getAbsorption() - 4 * (1 + event.getEffect().getAmplifier()));
-      if (newAbsorption < shieldHealth) {
-        logger.fine("Compensating for removal of absorption "
-            + event.getEffect().getAmplifier()
-            + " effect, which will reduce absorption hearts to "
-            + newAbsorption
-            + ", which is below shield health of "
-            + shieldHealth);
-        addAbsorption(shieldHealth - newAbsorption);
-      }
+      int amplifier = event.getEffect().getAmplifier();
+      double remaining = Math.max(shieldHealth, getAbsorption() - 4 * (1 + amplifier));
+      logger.fine("Absorption " + amplifier + " effect removed: shield=" + shieldHealth
+          + " remaining=" + remaining);
+      PLAYER_UTILS.setAbsorptionAfterRemoval(bukkit, remaining, amplifier);
     }
   }
 }
