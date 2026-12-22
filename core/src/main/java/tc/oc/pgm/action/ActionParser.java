@@ -599,7 +599,9 @@ public class ActionParser {
   @MethodParser("kill-entities")
   public KillEntitiesAction parseKillEntities(
       Element el, Class<?> scope, ActionParseContext context) throws InvalidXMLException {
-    return new KillEntitiesAction(parser.filter(context.locals(), el, "filter").required());
+    return new KillEntitiesAction(
+        parser.filter(context.locals(), el, "filter").required(),
+        parser.parseBool(el, "players").orFalse());
   }
 
   @MethodParser("open-shop")

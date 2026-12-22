@@ -48,6 +48,7 @@ public class TrackerMatchModule implements MatchModule {
   private final FallingBlockTracker fallingBlockTracker;
   private final CactiTracker cactiTracker;
   private final CombatLogTracker combatLogTracker;
+  private final DeathTracker deathTracker;
 
   private final Set<DamageResolver> damageResolvers = new LinkedHashSet<>();
   private final Match match;
@@ -61,6 +62,7 @@ public class TrackerMatchModule implements MatchModule {
     fallingBlockTracker = new FallingBlockTracker(this, match);
     cactiTracker = new CactiTracker(this, match);
     combatLogTracker = new CombatLogTracker(this);
+    deathTracker = new DeathTracker(this);
 
     // Damage resolvers - order is important!
     damageResolvers.add(fallTracker);
@@ -91,7 +93,7 @@ public class TrackerMatchModule implements MatchModule {
     match.addListener(new SpleefTracker(this), MatchScope.RUNNING);
     match.addListener(new OwnedMobTracker(this, match), MatchScope.RUNNING);
     match.addListener(new ProjectileTracker(this, match), MatchScope.RUNNING);
-    match.addListener(new DeathTracker(this), MatchScope.RUNNING);
+    match.addListener(deathTracker, MatchScope.RUNNING);
   }
 
   @Override
@@ -105,6 +107,10 @@ public class TrackerMatchModule implements MatchModule {
 
   public BlockTracker getBlockTracker() {
     return blockTracker;
+  }
+
+  public DeathTracker getDeathTracker() {
+    return deathTracker;
   }
 
   public DamageInfo resolveDamage(EntityDamageEvent damageEvent) {
