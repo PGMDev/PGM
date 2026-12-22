@@ -70,7 +70,7 @@ public class ModernEffects implements Effects {
 
   @Override
   public void explosion(Player player, Location location) {
-    player.spawnParticle(Particle.EXPLOSION, location, 1, 0d, 0d, 0d, 0, null, true);
+    player.spawnParticle(Particle.EXPLOSION_EMITTER, location, 1, 0d, 0d, 0d, 0, null, true);
   }
 
   @Override
