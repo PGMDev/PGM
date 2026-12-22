@@ -79,7 +79,7 @@ public class TNTRenderMatchModule implements MatchModule, Listener {
 
     public PrimedTnt(TNTPrimed entity) {
       this.entity = entity;
-      this.lastLocation = currentLocation = toBlockLocation(entity.getLocation());
+      this.lastLocation = currentLocation = entity.getLocation().toBlockLocation();
     }
 
     public boolean update() {
@@ -92,7 +92,7 @@ public class TNTRenderMatchModule implements MatchModule, Listener {
       }
 
       this.lastLocation = currentLocation;
-      this.currentLocation = toBlockLocation(entity.getLocation());
+      this.currentLocation = entity.getLocation().toBlockLocation();
       this.moved = !currentLocation.equals(lastLocation);
 
       for (MatchPlayer player : match.getPlayers()) {
@@ -115,14 +115,5 @@ public class TNTRenderMatchModule implements MatchModule, Listener {
         md.sendBlockChange(player.getBukkit(), lastLocation);
       }
     }
-  }
-
-  private static Location toBlockLocation(Location location) {
-    // Spigot 1.8 doesn't have Location.toBlockLocation()
-    Location blockLoc = location.clone();
-    blockLoc.setX(blockLoc.getBlockX());
-    blockLoc.setY(blockLoc.getBlockY());
-    blockLoc.setZ(blockLoc.getBlockZ());
-    return blockLoc;
   }
 }

@@ -56,11 +56,6 @@ public class ModernMiscUtil implements MiscUtils {
   }
 
   @Override
-  public void createExplosion(Entity source, float power, boolean fire, boolean destroy) {
-    source.getWorld().createExplosion(source, source.getLocation(), power, fire, destroy);
-  }
-
-  @Override
   @SuppressWarnings({"removal", "UnstableApiUsage"})
   public PlayerDeathEvent createDeathEvent(
       Player player, EntityDamageEvent.DamageCause dmg, List<ItemStack> drops, String msg) {
