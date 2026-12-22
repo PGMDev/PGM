@@ -37,8 +37,6 @@ public interface MiscUtils {
     return new EventException(cause);
   }
 
-  void createExplosion(Entity source, float power, boolean fire, boolean destroy);
-
   PlayerDeathEvent createDeathEvent(
       Player player, EntityDamageEvent.DamageCause dmg, List<ItemStack> drops, String msg);
 
