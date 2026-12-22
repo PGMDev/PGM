@@ -25,6 +25,7 @@ import tc.oc.pgm.api.match.MatchModule;
 import tc.oc.pgm.filters.FilterMatchModule;
 import tc.oc.pgm.filters.parse.DynamicFilterValidation;
 import tc.oc.pgm.itemmeta.ItemModifyModule;
+import tc.oc.pgm.shield.ShieldKit;
 import tc.oc.pgm.teams.TeamMatchModule;
 import tc.oc.pgm.teams.TeamModule;
 import tc.oc.pgm.util.text.TextParser;
@@ -36,6 +37,7 @@ public class KitModule implements MapModule<KitMatchModule> {
   private static final MapTag TNT = new MapTag("tnt", "TNT");
   private final Set<KitRule> kitRules;
   private boolean hasTnt;
+  private boolean hasShields;
 
   public KitModule(Set<KitRule> kitRules) {
     this.kitRules = ImmutableSet.copyOf(kitRules);
@@ -54,7 +56,7 @@ public class KitModule implements MapModule<KitMatchModule> {
 
   @Override
   public KitMatchModule createMatchModule(Match match) {
-    return new KitMatchModule(match, kitRules);
+    return new KitMatchModule(match, kitRules, hasShields);
   }
 
   @Override
@@ -105,6 +107,8 @@ public class KitModule implements MapModule<KitMatchModule> {
         throw new InvalidXMLException(
             "kit is not removable", factory.getFeatures().getNode((FeatureDefinition) kit));
       }
+
+      if (kit instanceof ShieldKit) hasShields = true;
 
       if (kit instanceof ItemKit itKit) {
         for (ItemStack is : Iterables.concat(itKit.getSlotItems().values(), itKit.getFreeItems())) {

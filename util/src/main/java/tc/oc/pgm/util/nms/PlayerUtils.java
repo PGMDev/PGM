@@ -36,6 +36,8 @@ public interface PlayerUtils {
 
   default void setAbsorptionCap(Player player, double cap) {}
 
+  void setAbsorptionAfterAddition(Player player, double health, int amplifier);
+
   void setAbsorptionAfterRemoval(LivingEntity entity, double health, int amplifier);
 
   void showInvisibles(Player player, boolean showInvisibles);

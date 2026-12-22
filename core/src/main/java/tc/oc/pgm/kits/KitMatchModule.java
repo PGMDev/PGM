@@ -38,10 +38,17 @@ public class KitMatchModule implements MatchModule, Listener {
 
   private final Match match;
   private final Set<KitRule> kitRules;
+  private final boolean hasShields;
 
-  public KitMatchModule(Match match, Set<KitRule> kitRules) {
+  public KitMatchModule(Match match, Set<KitRule> kitRules, boolean hasShields) {
     this.match = match;
     this.kitRules = kitRules;
+    this.hasShields = hasShields;
+  }
+
+  /** If any of the map's kits may give players a shield. */
+  public boolean hasShields() {
+    return hasShields;
   }
 
   @Override
