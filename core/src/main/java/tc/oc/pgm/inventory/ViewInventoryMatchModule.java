@@ -5,7 +5,6 @@ import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
 import static tc.oc.pgm.util.nms.PlayerUtils.PLAYER_UTILS;
 import static tc.oc.pgm.util.player.PlayerComponent.player;
 
-import com.google.common.collect.Lists;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -381,7 +380,7 @@ public class ViewInventoryMatchModule implements MatchModule, Listener {
     potionMeta.setDisplayName(ChatColor.AQUA.toString()
         + ChatColor.ITALIC
         + TextTranslations.translate("preview.potionEffects", viewer));
-    List<String> lore = Lists.newArrayList();
+    List<String> lore = new ArrayList<>();
     if (hasPotions) {
       for (PotionEffect effect : holder.getActivePotionEffects()) {
         lore.add(ChatColor.YELLOW

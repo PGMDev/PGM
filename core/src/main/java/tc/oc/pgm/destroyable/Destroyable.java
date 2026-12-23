@@ -8,11 +8,11 @@ import static net.kyori.adventure.text.format.Style.style;
 import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Lists;
 import it.unimi.dsi.fastutil.longs.Long2ObjectMap;
 import it.unimi.dsi.fastutil.longs.Long2ObjectOpenHashMap;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -115,7 +115,7 @@ public class Destroyable extends TouchableGoal<DestroyableFactory>
    */
   private Long2ObjectMap<Map<BlockMaterialData, Integer>> blockMaterialHealth;
 
-  protected final List<DestroyableHealthChange> events = Lists.newArrayList();
+  protected final List<DestroyableHealthChange> events = new ArrayList<>();
   protected ImmutableList<DestroyableContribution> contributions;
 
   protected Iterable<Location> proximityLocations;

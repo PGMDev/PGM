@@ -5,10 +5,10 @@ import static tc.oc.pgm.util.Assert.assertNotNull;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -80,7 +80,7 @@ public class ClassModule implements MapModule<ClassMatchModule> {
       if (classElements.isEmpty()) return null;
 
       // first look for the family
-      Map<String, Integer> familyFrequency = Maps.newHashMap();
+      Map<String, Integer> familyFrequency = new HashMap<>();
       String family = null;
       int familyOccurances = 0;
 
@@ -102,7 +102,7 @@ public class ClassModule implements MapModule<ClassMatchModule> {
       if (family == null)
         throw new InvalidXMLException("Unable to determine family for classes", doc);
 
-      Set<String> usedNames = Sets.newHashSet();
+      Set<String> usedNames = new HashSet<>();
 
       ImmutableMap.Builder<String, PlayerClass> builder = ImmutableMap.builder();
       PlayerClass defaultClass = null;

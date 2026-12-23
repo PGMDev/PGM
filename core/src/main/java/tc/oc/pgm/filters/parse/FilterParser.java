@@ -2,7 +2,6 @@ package tc.oc.pgm.filters.parse;
 
 import static tc.oc.pgm.filters.PlatformFilters.PLATFORM_FILTERS;
 
-import com.google.common.collect.Lists;
 import com.google.common.collect.Range;
 import java.time.Duration;
 import java.util.ArrayList;
@@ -173,7 +172,7 @@ public abstract class FilterParser implements XMLParser<Filter, FilterDefinition
   }
 
   protected List<Filter> parseChildren(Element parent) throws InvalidXMLException {
-    List<Filter> filters = Lists.newArrayList();
+    List<Filter> filters = new ArrayList<>();
     for (Element el : parent.getChildren()) {
       filters.add(this.parse(el));
     }

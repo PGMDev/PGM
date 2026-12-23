@@ -11,6 +11,7 @@ import static tc.oc.pgm.util.nms.PlayerUtils.PLAYER_UTILS;
 import static tc.oc.pgm.util.text.NumberComponent.number;
 
 import com.google.common.collect.Lists;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -66,7 +67,7 @@ public class TeamStatsMenuItem implements MenuItem {
 
   @Override
   public List<String> getLore(Player player) {
-    List<Component> lore = Lists.newArrayList();
+    List<Component> lore = new ArrayList<>();
 
     lore.add(stats.spaceSeparated(KILLS, DEATHS, KILL_DEATH_RATIO));
     lore.add(translatable(

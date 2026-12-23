@@ -1,8 +1,8 @@
 package tc.oc.pgm.teams;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Sets;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -13,7 +13,7 @@ import org.bukkit.scoreboard.NameTagVisibility;
 import org.jdom2.Attribute;
 import org.jdom2.Document;
 import org.jdom2.Element;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.filter.Filter;
 import tc.oc.pgm.api.map.MapModule;
 import tc.oc.pgm.api.map.MapTag;
@@ -69,7 +69,7 @@ public class TeamModule implements MapModule<TeamMatchModule> {
         throws InvalidXMLException {
       var parser = factory.getParser();
 
-      Set<TeamFactory> teamFactories = Sets.newLinkedHashSet();
+      Set<TeamFactory> teamFactories = new LinkedHashSet<>();
       Boolean requireEven = null;
       Filter nameTagAlliesFilter = null;
       Filter nameTagEnemiesFilter = null;

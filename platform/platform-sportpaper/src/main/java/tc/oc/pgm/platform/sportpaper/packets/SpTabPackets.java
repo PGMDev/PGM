@@ -6,7 +6,6 @@ import static net.minecraft.server.v1_8_R3.PacketPlayOutPlayerInfo.EnumPlayerInf
 import static net.minecraft.server.v1_8_R3.PacketPlayOutPlayerInfo.EnumPlayerInfoAction.UPDATE_LATENCY;
 import static tc.oc.pgm.util.platform.Supports.Variant.SPORTPAPER;
 
-import com.google.common.collect.Lists;
 import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -77,7 +76,7 @@ public class SpTabPackets implements TabPackets, PacketSender {
     packet.d = suffix;
     packet.e = nameTagVisibility == null ? null : CraftTeam.bukkitToNotch(nameTagVisibility).e;
     // packet.f = color
-    packet.g = players == null ? Lists.newArrayList() : players;
+    packet.g = players == null ? new ArrayList<>() : players;
     packet.h = operation.ordinal();
     if (friendlyFire) {
       packet.i |= 1;

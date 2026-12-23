@@ -1,13 +1,14 @@
 package tc.oc.pgm.util.collection;
 
-import com.google.common.base.Preconditions;
+import static tc.oc.pgm.util.Assert.assertNotNull;
+
 import com.google.common.collect.ForwardingMap;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A general purpose map of {@link K} -> {@link Instant} that knows the current time through a
@@ -23,8 +24,7 @@ public class InstantMap<K> extends ForwardingMap<K, Instant> {
    * hash code to an object existing in this map can be used for lookup.
    */
   public InstantMap(Clock clock, Map<K, Instant> map) {
-    Preconditions.checkNotNull(clock, "clock");
-    this.clock = clock;
+    this.clock = assertNotNull(clock, "clock");
     this.map = map;
   }
 

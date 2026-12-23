@@ -1,8 +1,8 @@
 package tc.oc.pgm.map.includes;
 
-import com.google.common.collect.Maps;
 import java.io.File;
 import java.io.IOException;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
@@ -11,7 +11,7 @@ import java.util.logging.Logger;
 import org.jdom2.Element;
 import org.jdom2.JDOMException;
 import org.jdom2.input.SAXBuilder;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.Config;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.map.exception.MapMissingException;
@@ -35,7 +35,7 @@ public class MapIncludeProcessorImpl implements MapIncludeProcessor {
 
   public MapIncludeProcessorImpl(Logger logger) {
     this.logger = logger;
-    this.includes = Maps.newHashMap();
+    this.includes = new HashMap<>();
   }
 
   public MapInclude getGlobalInclude() {

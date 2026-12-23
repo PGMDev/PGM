@@ -2,14 +2,14 @@ package tc.oc.pgm.util.nms.packets;
 
 import static tc.oc.pgm.util.nms.packets.TabPackets.TeamPacketOperation.*;
 
-import com.google.common.collect.Lists;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.NameTagVisibility;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.util.nms.EnumPlayerInfoAction;
 import tc.oc.pgm.util.skin.Skin;
 
@@ -58,7 +58,7 @@ public interface TabPackets {
         friendlyFire,
         seeInvis,
         NameTagVisibility.ALWAYS,
-        Lists.newArrayList());
+        new ArrayList<>());
   }
 
   default Packet teamJoinPacket(String name, Collection<String> players) {

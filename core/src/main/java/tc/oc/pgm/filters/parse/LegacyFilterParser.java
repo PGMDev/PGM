@@ -1,6 +1,5 @@
 package tc.oc.pgm.filters.parse;
 
-import com.google.common.collect.Lists;
 import java.util.ArrayList;
 import java.util.List;
 import org.jdom2.Element;
@@ -61,7 +60,7 @@ public class LegacyFilterParser extends FilterParser {
 
   protected List<Filter> parseGrandchildren(Element parent, String childName)
       throws InvalidXMLException {
-    List<Filter> filters = Lists.newArrayList();
+    List<Filter> filters = new ArrayList<>();
     for (Element child : parent.getChildren(childName)) {
       filters.addAll(this.parseChildren(child));
     }

@@ -18,7 +18,7 @@ public class Ranges {
   }
 
   public static void assertUpperBound(Range<?> range) {
-    if (!range.hasLowerBound()) {
+    if (!range.hasUpperBound()) {
       throw new IllegalArgumentException("Range has no upper bound");
     }
   }

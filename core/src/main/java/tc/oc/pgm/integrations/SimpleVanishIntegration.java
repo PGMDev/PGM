@@ -5,7 +5,7 @@ import static net.kyori.adventure.text.Component.translatable;
 
 import com.google.common.cache.Cache;
 import com.google.common.cache.CacheBuilder;
-import com.google.common.collect.Lists;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.Future;
@@ -47,7 +47,7 @@ public class SimpleVanishIntegration implements VanishIntegration, Listener {
   private boolean hotbarFlash;
 
   public SimpleVanishIntegration(MatchManager matchManager, ScheduledExecutorService tasks) {
-    this.vanishedPlayers = Lists.newArrayList();
+    this.vanishedPlayers = new ArrayList<>();
     this.matchManager = matchManager;
     this.hotbarFlash = false;
     this.hotbarTask = tasks.scheduleAtFixedRate(
@@ -128,7 +128,7 @@ public class SimpleVanishIntegration implements VanishIntegration, Listener {
   private final Cache<UUID, String> loginSubdomains =
       CacheBuilder.newBuilder().expireAfterAccess(30, TimeUnit.SECONDS).build();
   private final List<UUID> tempVanish =
-      Lists.newArrayList(); // List of online UUIDs who joined via "vanish" subdomain
+      new ArrayList<>(); // List of online UUIDs who joined via "vanish" subdomain
 
   @EventHandler(priority = EventPriority.MONITOR)
   public void onPreJoin(PlayerLoginEvent event) {

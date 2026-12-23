@@ -1,10 +1,9 @@
 package tc.oc.pgm.spawns;
 
-import com.google.common.collect.Lists;
 import java.util.ArrayList;
 import java.util.List;
 import org.jdom2.Element;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.filter.Filter;
 import tc.oc.pgm.api.map.MapProtos;
 import tc.oc.pgm.api.map.factory.MapFactory;
@@ -49,9 +48,8 @@ public class SpawnParser {
     else if (el.getChild("regions") != null
         || el.getChild("region") != null
         || el.getAttribute("region") != null) {
-      providers =
-          new ArrayList<>(
-              pointParser.parseMultiProperty(el, attributes.providerAttributes, "region"));
+      providers = new ArrayList<>(
+          pointParser.parseMultiProperty(el, attributes.providerAttributes, "region"));
       for (Element elRegions : XMLUtils.getChildren(el, "regions")) {
         providers.addAll(this.pointParser.parseChildren(elRegions, attributes.providerAttributes));
       }
@@ -77,7 +75,7 @@ public class SpawnParser {
   public List<Spawn> parseChildren(Element parent, SpawnAttributes attributes)
       throws InvalidXMLException {
     attributes = this.parseAttributes(parent, attributes);
-    List<Spawn> spawns = Lists.newArrayList();
+    List<Spawn> spawns = new ArrayList<>();
     for (Element spawnsEl : parent.getChildren("spawns")) {
       spawns.addAll(this.parseChildren(spawnsEl, attributes));
     }

@@ -1,8 +1,8 @@
 package tc.oc.pgm.proximity;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Sets;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.logging.Logger;
 import org.bukkit.ChatColor;
@@ -42,7 +42,7 @@ public class ProximityAlarmModule implements MapModule<ProximityAlarmMatchModule
     @Override
     public ProximityAlarmModule parse(MapFactory factory, Logger logger, Document doc)
         throws InvalidXMLException {
-      Set<ProximityAlarmDefinition> definitions = Sets.newHashSet();
+      Set<ProximityAlarmDefinition> definitions = new HashSet<>();
 
       for (Element elAlarm :
           XMLUtils.flattenElements(doc.getRootElement(), "proximity-alarms", "proximity-alarm")) {
@@ -62,9 +62,8 @@ public class ProximityAlarmModule implements MapModule<ProximityAlarmMatchModule
 
       FilterParser filterParser = factory.getFilters();
       definition.detectFilter = filterParser.parseRequiredFilterProperty(elAlarm, "detect");
-      definition.alertFilter =
-          filterParser.parseFilterProperty(
-              elAlarm, "notify", new InverseFilter(definition.detectFilter));
+      definition.alertFilter = filterParser.parseFilterProperty(
+          elAlarm, "notify", new InverseFilter(definition.detectFilter));
 
       definition.detectRegion = factory.getRegions().parseRequiredRegionProperty(elAlarm, "region");
       definition.alertMessage = elAlarm.getAttributeValue("message"); // null = no message

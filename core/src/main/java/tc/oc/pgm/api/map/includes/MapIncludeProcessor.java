@@ -2,7 +2,7 @@ package tc.oc.pgm.api.map.includes;
 
 import org.jdom2.Document;
 import org.jdom2.Element;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.util.xml.InvalidXMLException;
 
 /** A processor to determine which {@link MapInclude}s should be included when loading a map * */

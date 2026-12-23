@@ -10,7 +10,6 @@ import static tc.oc.pgm.util.text.NumberComponent.number;
 import static tc.oc.pgm.util.text.TextFormatter.list;
 
 import com.google.common.collect.Collections2;
-import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.Table;
 import com.google.common.collect.Tables;
 import java.time.Duration;
@@ -94,7 +93,8 @@ public class StatsMatchModule implements MatchModule, Listener {
 
   private final Match match;
   private final Map<UUID, PlayerStats> allPlayerStats = new HashMap<>();
-  private final Table<Team, UUID, PlayerStats> stats = HashBasedTable.create();
+  private final Table<Team, UUID, PlayerStats> stats =
+      Tables.newCustomTable(new HashMap<>(), HashMap::new);
   private final List<StatType.OfFormula> formulaStats;
 
   private final boolean verboseStats = PGM.get().getConfiguration().showVerboseStats();
@@ -119,8 +119,10 @@ public class StatsMatchModule implements MatchModule, Listener {
 
   @EventHandler
   public void onMatchStart(final MatchStartEvent event) {
-    event.getMatch().getParticipants().forEach(player -> getPlayerStat(player)
-        .startParticipation());
+    event
+        .getMatch()
+        .getParticipants()
+        .forEach(player -> getPlayerStat(player).startParticipation());
   }
 
   @EventHandler(priority = EventPriority.LOWEST)

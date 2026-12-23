@@ -6,6 +6,7 @@ import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.translatable;
 import static tc.oc.pgm.util.text.TextTranslations.translate;
 
+import com.google.common.collect.BoundType;
 import com.google.common.collect.Range;
 import java.util.Locale;
 import net.kyori.adventure.audience.Audience;
@@ -94,7 +95,14 @@ public class TextException extends RuntimeException
   }
 
   private static Component format(Range<?> range) {
-    return text(range.toString().replace("∞", "oo").replace("‥", ", "));
+    // Avoid Range#toString, its format differs between guava versions
+    String lower = range.hasLowerBound()
+        ? (range.lowerBoundType() == BoundType.CLOSED ? "[" : "(") + range.lowerEndpoint()
+        : "(-oo";
+    String upper = range.hasUpperBound()
+        ? range.upperEndpoint() + (range.upperBoundType() == BoundType.CLOSED ? "]" : ")")
+        : "+oo)";
+    return text(lower + ", " + upper);
   }
 
   private static Component format(Class<?> type) {

@@ -98,7 +98,10 @@ tasks {
     val restrictAsserts = register<RestrictImports>("restrictAsserts") {
         group = "verification"
         reason = "Use tc.oc.pgm.util.Assert to add assertions"
-        bannedImports = listOf("com.google.common.base.Preconditions.**", "java.util.Objects.requireNonNull")
+        bannedImports = listOf(
+            "com.google.common.base.Preconditions",
+            "com.google.common.base.Preconditions.**",
+            "java.util.Objects.requireNonNull")
     }
     // Enforce the import restrictions
     check {

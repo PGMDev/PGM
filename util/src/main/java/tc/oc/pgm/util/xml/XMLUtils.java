@@ -6,7 +6,6 @@ import static tc.oc.pgm.util.material.MaterialUtils.MATERIAL_UTILS;
 import com.google.common.collect.BoundType;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Range;
 import com.google.common.collect.Sets;
 import java.time.Duration;
@@ -85,7 +84,7 @@ public final class XMLUtils {
       @Nullable Set<String> childTagNames,
       int minChildDepth) {
     // Walk the tree in-order to preserve the child ordering
-    List<Element> result = Lists.newArrayList();
+    List<Element> result = new ArrayList<>();
 
     InheritingElement el = (InheritingElement) root;
 

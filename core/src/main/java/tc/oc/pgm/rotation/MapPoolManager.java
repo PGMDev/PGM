@@ -7,12 +7,12 @@ import static tc.oc.pgm.util.player.PlayerComponent.player;
 import static tc.oc.pgm.util.text.TemporalComponent.duration;
 
 import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
@@ -57,7 +57,7 @@ public class MapPoolManager implements MapOrder {
   private final File mapPoolsFile;
   private FileConfiguration mapPoolFileConfig;
 
-  private final Map<MapPool, MapActivity> mapPools = Maps.newHashMap();
+  private final Map<MapPool, MapActivity> mapPools = new HashMap<>();
   private MapPool activeMapPool;
   private MapOrder fallback; // Fallback map order in case no pool exists
 

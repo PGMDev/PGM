@@ -3,9 +3,9 @@ package tc.oc.pgm.kits;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Iterables;
-import com.google.common.collect.Sets;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.logging.Logger;
 import org.bukkit.Material;
@@ -72,7 +72,7 @@ public class KitModule implements MapModule<KitMatchModule> {
     @Override
     public KitModule parse(MapFactory factory, Logger logger, Document doc)
         throws InvalidXMLException {
-      Set<KitRule> kitRules = Sets.newHashSet();
+      Set<KitRule> kitRules = new HashSet<>();
       for (Element kitsElement : doc.getRootElement().getChildren("kits")) {
         for (Element kitElement : kitsElement.getChildren("kit")) {
           factory.getKits().parse(kitElement);

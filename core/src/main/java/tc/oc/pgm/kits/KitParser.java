@@ -9,7 +9,6 @@ import com.google.common.collect.HashMultimap;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
 import com.google.common.collect.Range;
 import com.google.common.collect.SetMultimap;
 import java.time.Duration;
@@ -129,7 +128,7 @@ public abstract class KitParser {
   }
 
   protected KitDefinition parseDefinition(Element el) throws InvalidXMLException {
-    List<Kit> kits = Lists.newArrayList();
+    List<Kit> kits = new ArrayList<>();
 
     Node attrParents = Node.fromAttr(el, "parent", "parents");
     if (attrParents != null) {
@@ -261,7 +260,7 @@ public abstract class KitParser {
   }
 
   public ItemKit parseItemKit(Element el) throws InvalidXMLException {
-    Map<Slot, ItemStack> slotItems = Maps.newHashMap();
+    Map<Slot, ItemStack> slotItems = new HashMap<>();
     List<ItemStack> freeItems = new ArrayList<>();
 
     for (Element itemEl : ((InheritingElement) el).getChildren(ITEM_TYPES)) {
@@ -701,7 +700,7 @@ public abstract class KitParser {
 
   public Map<Enchantment, Integer> parseEnchantments(Element el, String prefix)
       throws InvalidXMLException {
-    Map<Enchantment, Integer> enchantments = Maps.newHashMap();
+    Map<Enchantment, Integer> enchantments = new HashMap<>();
 
     Node attr = Node.fromAttr(el, prefix + "enchantment", prefix + "enchantments");
     if (attr != null) {

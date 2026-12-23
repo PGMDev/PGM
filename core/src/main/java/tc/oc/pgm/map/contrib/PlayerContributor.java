@@ -2,7 +2,7 @@ package tc.oc.pgm.map.contrib;
 
 import static tc.oc.pgm.util.Assert.assertNotNull;
 
-import com.google.common.base.Objects;
+import java.util.Objects;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import org.jspecify.annotations.Nullable;
@@ -50,7 +50,7 @@ public class PlayerContributor implements Contributor {
   @Override
   public boolean equals(Object obj) {
     if (!(obj instanceof PlayerContributor o)) return false;
-    return this.id.equals(o.getId()) && Objects.equal(this.contribution, o.getContribution());
+    return this.id.equals(o.getId()) && Objects.equals(this.contribution, o.getContribution());
   }
 
   @Override

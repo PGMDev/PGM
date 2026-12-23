@@ -4,11 +4,12 @@ import static tc.oc.pgm.util.Assert.assertNotNull;
 import static tc.oc.pgm.util.Assert.assertTrue;
 import static tc.oc.pgm.util.text.TextException.exception;
 
-import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -30,8 +31,8 @@ public class ClassMatchModule implements MatchModule, Listener {
   private final Set<PlayerClass> classesByName;
   private final PlayerClass defaultClass;
 
-  private final Map<UUID, PlayerClass> selectedClasses = Maps.newHashMap();
-  private final Map<UUID, PlayerClass> lastPlayedClass = Maps.newHashMap();
+  private final Map<UUID, PlayerClass> selectedClasses = new HashMap<>();
+  private final Map<UUID, PlayerClass> lastPlayedClass = new HashMap<>();
 
   public ClassMatchModule(
       Match match, String family, Map<String, PlayerClass> classes, PlayerClass defaultClass) {
@@ -40,7 +41,7 @@ public class ClassMatchModule implements MatchModule, Listener {
     this.classes = assertNotNull(classes, "classes");
     this.defaultClass = assertNotNull(defaultClass, "default class");
 
-    this.classesByName = Sets.newTreeSet(Comparator.comparing(PlayerClass::getName));
+    this.classesByName = new TreeSet<>(Comparator.comparing(PlayerClass::getName));
     this.classesByName.addAll(this.classes.values());
   }
 
@@ -124,7 +125,7 @@ public class ClassMatchModule implements MatchModule, Listener {
    * @return set of players (some of which may be offline) who have the given class
    */
   public Set<UUID> getClassMembers(PlayerClass cls) {
-    Set<UUID> result = Sets.newHashSet();
+    Set<UUID> result = new HashSet<>();
 
     for (Map.Entry<UUID, PlayerClass> entry : this.selectedClasses.entrySet()) {
       if (entry.getValue().equals(cls)) {
