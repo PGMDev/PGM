@@ -8,8 +8,8 @@ import static net.kyori.adventure.text.Component.translatable;
 import static tc.oc.pgm.util.text.TemporalComponent.clock;
 
 import com.google.common.collect.LinkedHashMultimap;
-import com.google.common.collect.Lists;
 import com.google.common.collect.Multimap;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -66,7 +66,7 @@ public final class MatchCommand {
 
     TeamMatchModule tmm = match.getModule(TeamMatchModule.class);
     FreeForAllMatchModule ffamm = match.getModule(FreeForAllMatchModule.class);
-    List<Component> teamCountParts = Lists.newArrayList();
+    List<Component> teamCountParts = new ArrayList<>();
 
     if (tmm != null) {
       for (Team team : tmm.getTeams()) {

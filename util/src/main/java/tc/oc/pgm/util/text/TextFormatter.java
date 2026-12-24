@@ -5,7 +5,6 @@ import static net.kyori.adventure.text.Component.space;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.translatable;
 
-import com.google.common.base.Strings;
 import com.google.common.collect.Collections2;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -18,7 +17,7 @@ import net.kyori.adventure.text.format.TextDecoration;
 import net.kyori.adventure.text.format.TextFormat;
 import org.bukkit.ChatColor;
 import org.bukkit.command.CommandSender;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.util.LegacyFormatUtils;
 import tc.oc.pgm.util.bukkit.BukkitUtils;
 import tc.oc.pgm.util.named.NameStyle;
@@ -113,7 +112,7 @@ public final class TextFormatter {
    */
   public static Component horizontalLine(TextColor lineColor, int width) {
     return text(
-        Strings.repeat(" ", (width + 1) / (LegacyFormatUtils.SPACE_PIXEL_WIDTH + 1)),
+        " ".repeat((width + 1) / (LegacyFormatUtils.SPACE_PIXEL_WIDTH + 1)),
         lineColor,
         TextDecoration.STRIKETHROUGH);
   }
@@ -143,7 +142,7 @@ public final class TextFormatter {
         LegacyFormatUtils.pixelWidth(TextTranslations.translateLegacy(text.asComponent(), sender));
     int spaceCount =
         Math.max(0, ((width - textWidth) / 2 + 1) / (LegacyFormatUtils.SPACE_PIXEL_WIDTH + 1));
-    String line = Strings.repeat(" ", spaceCount);
+    String line = " ".repeat(spaceCount);
     return text()
         .append(text(line, lineColor, decoration))
         .append(text)

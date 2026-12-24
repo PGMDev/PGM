@@ -1,7 +1,6 @@
 package tc.oc.pgm.spawns;
 
 import com.google.common.collect.ImmutableList;
-import com.google.common.collect.Lists;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -73,7 +72,7 @@ public class SpawnModule implements MapModule<SpawnMatchModule> {
         throws InvalidXMLException {
       FilterParser filterParser = factory.getFilters();
       SpawnParser parser = new SpawnParser(factory, new PointParser(factory));
-      List<Spawn> spawns = Lists.newArrayList();
+      List<Spawn> spawns = new ArrayList<>();
       List<Kit> playerKits = new ArrayList<>();
 
       for (Element spawnsEl : doc.getRootElement().getChildren("spawns")) {
@@ -94,7 +93,7 @@ public class SpawnModule implements MapModule<SpawnMatchModule> {
 
     private List<RespawnOptions> parseRespawnOptions(Document doc, FilterParser filterParser)
         throws InvalidXMLException {
-      List<RespawnOptions> respawnOptions = Lists.newArrayList();
+      List<RespawnOptions> respawnOptions = new ArrayList<>();
 
       for (Element elRespawn :
           XMLUtils.flattenElements(doc.getRootElement(), "respawns", "respawn")) {

@@ -1,12 +1,12 @@
 package tc.oc.pgm.rotation.vote;
 
-import com.google.common.collect.Maps;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.map.MapInfo;
 import tc.oc.pgm.rotation.pools.VotingPool;
 
@@ -18,7 +18,7 @@ public class VotePoolOptions {
   private boolean replace;
 
   public VotePoolOptions() {
-    this.customVoteMaps = Maps.newHashMap();
+    this.customVoteMaps = new HashMap<>();
     this.replace = true;
   }
 

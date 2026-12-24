@@ -618,7 +618,7 @@ public class PickerMatchModule implements MatchModule, Listener {
       meta.addEnchant(Enchantments.INFINITY, 1, true);
     }
 
-    List<String> lore = Lists.newArrayList();
+    List<String> lore = new ArrayList<>();
     if (cls.getLongDescription() != null) {
       LegacyFormatUtils.wordWrap(
           ChatColor.GOLD + cls.getLongDescription(), LORE_WIDTH_PIXELS, lore);

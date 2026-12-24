@@ -1,6 +1,5 @@
 package tc.oc.pgm.util;
 
-import com.google.common.base.Strings;
 import java.util.ArrayList;
 import java.util.List;
 import org.bukkit.ChatColor;
@@ -336,7 +335,7 @@ public final class LegacyFormatUtils {
   public static String horizontalLine(ChatColor lineColor, int width) {
     return lineColor.toString()
         + ChatColor.STRIKETHROUGH
-        + Strings.repeat(" ", (width + 1) / (SPACE_PIXEL_WIDTH + 1));
+        + " ".repeat((width + 1) / (SPACE_PIXEL_WIDTH + 1));
   }
 
   /**
@@ -353,11 +352,11 @@ public final class LegacyFormatUtils {
     int spaceCount = Math.max(0, ((width - textWidth) / 2 + 1) / (SPACE_PIXEL_WIDTH + 1));
     return lineColor.toString()
         + ChatColor.STRIKETHROUGH
-        + Strings.repeat(" ", spaceCount)
+        + " ".repeat(spaceCount)
         + text
         + lineColor
         + ChatColor.STRIKETHROUGH
-        + Strings.repeat(" ", spaceCount);
+        + " ".repeat(spaceCount);
   }
 
   public static String horizontalLineHeading(String text, ChatColor lineColor) {
@@ -415,7 +414,7 @@ public final class LegacyFormatUtils {
     int dashCount =
         (GUARANTEED_NO_WRAP_CHAT_PAGE_WIDTH - ChatColor.stripColor(message).length() - 2)
             / (dash.length() * 2);
-    String dashes = dashCount >= 0 ? Strings.repeat(dash, dashCount) : "";
+    String dashes = dashCount >= 0 ? dash.repeat(dashCount) : "";
 
     StringBuilder builder = new StringBuilder();
     if (dashCount > 0) {

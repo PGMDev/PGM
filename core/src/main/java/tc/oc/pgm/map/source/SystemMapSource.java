@@ -2,7 +2,6 @@ package tc.oc.pgm.map.source;
 
 import static tc.oc.pgm.util.Assert.assertNotNull;
 
-import com.google.common.collect.Sets;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -10,6 +9,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Path;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicLong;
@@ -33,7 +33,7 @@ class SystemMapSource implements MapSource {
     this.dir = assertNotNull(dir);
     this.variant = variant;
     this.lastRead = new AtomicLong(-1);
-    this.storedIncludes = Sets.newHashSet();
+    this.storedIncludes = new HashSet<>();
   }
 
   private File getDirectory(String subdir) throws MapMissingException {

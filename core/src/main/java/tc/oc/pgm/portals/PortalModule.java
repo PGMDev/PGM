@@ -4,8 +4,8 @@ import static net.kyori.adventure.text.Component.translatable;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Sets;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -15,7 +15,7 @@ import net.kyori.adventure.text.Component;
 import org.bukkit.util.Vector;
 import org.jdom2.Document;
 import org.jdom2.Element;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.action.ActionModule;
 import tc.oc.pgm.api.filter.Filter;
 import tc.oc.pgm.api.map.MapModule;
@@ -75,7 +75,7 @@ public class PortalModule implements MapModule<PortalMatchModule> {
     public PortalModule parse(MapFactory factory, Logger logger, Document doc)
         throws InvalidXMLException {
       var parser = factory.getParser();
-      Set<Portal> portals = Sets.newHashSet();
+      Set<Portal> portals = new HashSet<>();
       RFAContext.Builder rfaContext = factory.getModule(RegionModule.class).getRFAContextBuilder();
 
       for (Element portalEl : XMLUtils.flattenElements(doc.getRootElement(), "portals", "portal")) {

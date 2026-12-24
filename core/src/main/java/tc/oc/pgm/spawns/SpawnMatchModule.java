@@ -5,7 +5,7 @@ import com.google.common.cache.CacheBuilder;
 import com.google.common.collect.ArrayListMultimap;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ListMultimap;
-import com.google.common.collect.Lists;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -109,7 +109,7 @@ public class SpawnMatchModule implements MatchModule, Listener, Tickable {
 
   /** Return all {@link Spawn}s that the given player is currently allowed to spawn at */
   public List<Spawn> getSpawns(MatchPlayer player) {
-    List<Spawn> result = Lists.newArrayList();
+    List<Spawn> result = new ArrayList<>();
     for (Spawn spawn : this.getSpawns()) {
       if (spawn.allows(player)) {
         result.add(spawn);

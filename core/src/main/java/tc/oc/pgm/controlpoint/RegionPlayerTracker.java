@@ -1,6 +1,6 @@
 package tc.oc.pgm.controlpoint;
 
-import com.google.common.collect.Sets;
+import java.util.HashSet;
 import java.util.Set;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -8,7 +8,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.util.Vector;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.filter.Filter;
 import tc.oc.pgm.api.match.Match;
 import tc.oc.pgm.api.player.MatchPlayer;
@@ -20,7 +20,7 @@ import tc.oc.pgm.util.event.PlayerCoarseMoveEvent;
 /** Tracks which players are on a control point and answers some queries about them */
 public class RegionPlayerTracker implements Listener {
   private final Match match;
-  private final Set<MatchPlayer> players = Sets.newHashSet();
+  private final Set<MatchPlayer> players = new HashSet<>();
 
   // The region to check against
   private Region.Static region;

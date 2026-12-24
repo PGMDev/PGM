@@ -3,7 +3,7 @@ package tc.oc.pgm.map.contrib;
 import static net.kyori.adventure.text.Component.text;
 import static tc.oc.pgm.util.Assert.assertNotNull;
 
-import com.google.common.base.Objects;
+import java.util.Objects;
 import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -44,7 +44,7 @@ public class PseudonymContributor implements Contributor {
   @Override
   public boolean equals(Object obj) {
     if (!(obj instanceof PseudonymContributor o)) return false;
-    return this.name.equals(o.name) && Objects.equal(this.contribution, o.contribution);
+    return this.name.equals(o.name) && Objects.equals(this.contribution, o.contribution);
   }
 
   @Override

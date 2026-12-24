@@ -1,6 +1,5 @@
 package tc.oc.pgm.modules;
 
-import com.google.common.collect.Maps;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -27,7 +26,7 @@ public class ItemKeepMatchModule implements MatchModule, Listener {
   private final Match match;
   private final MaterialMatcher itemsToKeep;
   private final MaterialMatcher armorToKeep;
-  private final Map<MatchPlayer, Map<Slot.Player, ItemStack>> keptInv = Maps.newHashMap();
+  private final Map<MatchPlayer, Map<Slot.Player, ItemStack>> keptInv = new HashMap<>();
 
   public ItemKeepMatchModule(
       Match match, MaterialMatcher itemsToKeep, MaterialMatcher armorToKeep) {

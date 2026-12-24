@@ -2,7 +2,7 @@ package tc.oc.pgm.destroyable;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Lists;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -78,7 +78,7 @@ public class DestroyableModule implements MapModule<DestroyableMatchModule> {
     @Override
     public DestroyableModule parse(MapFactory context, Logger logger, Document doc)
         throws InvalidXMLException {
-      List<DestroyableFactory> destroyables = Lists.newArrayList();
+      List<DestroyableFactory> destroyables = new ArrayList<>();
       var parser = context.getParser();
 
       for (Element el : XMLUtils.flattenElements(

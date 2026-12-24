@@ -5,7 +5,6 @@ import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.translatable;
 import static tc.oc.pgm.util.bukkit.BukkitUtils.colorize;
 
-import com.google.common.collect.Lists;
 import fr.minuskube.inv.ClickableItem;
 import fr.minuskube.inv.content.InventoryContents;
 import fr.minuskube.inv.content.Pagination;
@@ -197,7 +196,7 @@ public class ShopMenu extends InventoryMenu {
     boolean canPurchase = icon.canPurchase(getViewer());
     NamedTextColor purchaseColor = canPurchase ? NamedTextColor.GREEN : NamedTextColor.RED;
 
-    List<Component> price = Lists.newArrayList();
+    List<Component> price = new ArrayList<>();
 
     if (icon.isFree()) {
       // Free item
@@ -251,7 +250,7 @@ public class ShopMenu extends InventoryMenu {
     ItemStack item = icon.getItem().clone();
     TeamColorApplicator.apply(item, getViewer());
     ItemMeta meta = item.getItemMeta();
-    List<String> lore = Lists.newArrayList();
+    List<String> lore = new ArrayList<>();
     if (meta.getLore() != null) {
       lore.addAll(meta.getLore());
     }

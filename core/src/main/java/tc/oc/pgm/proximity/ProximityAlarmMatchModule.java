@@ -1,6 +1,6 @@
 package tc.oc.pgm.proximity;
 
-import com.google.common.collect.Sets;
+import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import org.bukkit.scheduler.BukkitTask;
@@ -10,7 +10,7 @@ import tc.oc.pgm.api.match.MatchScope;
 
 public class ProximityAlarmMatchModule implements MatchModule {
   private final Match match;
-  protected final Set<ProximityAlarm> proximityAlarms = Sets.newHashSet();
+  protected final Set<ProximityAlarm> proximityAlarms = new HashSet<>();
   protected BukkitTask task;
 
   public ProximityAlarmMatchModule(Match match, Set<ProximityAlarmDefinition> definitions) {

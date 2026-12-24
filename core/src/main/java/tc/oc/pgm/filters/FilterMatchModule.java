@@ -7,6 +7,7 @@ import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Sets;
 import com.google.common.collect.Table;
+import com.google.common.collect.Tables;
 import java.lang.invoke.MethodHandle;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -79,7 +80,7 @@ public class FilterMatchModule implements MatchModule, FilterDispatcher, Tickabl
   private final DummyListener dummyListener = new DummyListener();
 
   private final Table<Filter, Class<? extends Filterable<?>>, ListenerSet> listeners =
-      HashBasedTable.create();
+      Tables.newCustomTable(new HashMap<>(), HashMap::new);
 
   // Most recent responses for each filter with listeners (used to detect changes)
   private final Table<Filter, Filterable<?>, Boolean> lastResponses = HashBasedTable.create();

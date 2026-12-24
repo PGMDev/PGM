@@ -2,13 +2,13 @@ package tc.oc.pgm.score;
 
 import static tc.oc.pgm.util.Assert.assertNotNull;
 
-import com.google.common.collect.Maps;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.action.Action;
 import tc.oc.pgm.api.filter.Filter;
 import tc.oc.pgm.api.match.Match;
@@ -23,7 +23,7 @@ public class ScoreBox {
   private static final Duration COOLDOWN = Duration.ofMillis(500);
   private final ScoreBoxDefinition definition;
 
-  private final Map<UUID, Instant> lastScoreTime = Maps.newHashMap();
+  private final Map<UUID, Instant> lastScoreTime = new HashMap<>();
 
   public ScoreBox(ScoreBoxDefinition definition) {
     this.definition = definition;

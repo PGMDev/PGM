@@ -4,8 +4,8 @@ import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.translatable;
 import static tc.oc.pgm.util.Assert.assertTrue;
 
-import com.google.common.collect.Lists;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -21,7 +21,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.inventory.PlayerInventory;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NonNull;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.filter.Filter;
 import tc.oc.pgm.api.match.Match;
@@ -114,13 +114,13 @@ public class ScoreMatchModule implements MatchModule, Listener {
     return this.scores;
   }
 
-  public double getScore(@NotNull Competitor competitor) {
+  public double getScore(@NonNull Competitor competitor) {
     return this.scores.get(competitor);
   }
 
   /** Gets the score message for the match. */
   public Component getScoreMessage(MatchPlayer matchPlayer) {
-    List<Component> scoreMessages = Lists.newArrayList();
+    List<Component> scoreMessages = new ArrayList<>();
     final FreeForAllMatchModule ffamm = match.getModule(FreeForAllMatchModule.class);
     if (ffamm != null) {
       scoreMessages = this.scores.entrySet().stream()
@@ -301,7 +301,7 @@ public class ScoreMatchModule implements MatchModule, Listener {
     }
   }
 
-  public void setScore(@NotNull Competitor competitor, double value, ScoreCause cause) {
+  public void setScore(@NonNull Competitor competitor, double value, ScoreCause cause) {
     double curr = getScore(competitor);
     if (curr != value) setScore(competitor, curr, value, cause);
   }

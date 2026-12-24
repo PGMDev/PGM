@@ -1,6 +1,6 @@
 package tc.oc.pgm.spawns;
 
-import com.google.common.base.Optional;
+import java.util.Optional;
 import org.bukkit.Location;
 import tc.oc.pgm.api.feature.FeatureDefinition;
 import tc.oc.pgm.api.player.MatchPlayer;
@@ -17,7 +17,7 @@ public class Spawn implements FeatureDefinition {
   }
 
   public Optional<Kit> getKit() {
-    return Optional.fromNullable(this.attributes.kit);
+    return Optional.ofNullable(this.attributes.kit);
   }
 
   public boolean allows(MatchPlayer player) {

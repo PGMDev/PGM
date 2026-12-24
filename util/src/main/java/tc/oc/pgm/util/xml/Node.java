@@ -3,13 +3,13 @@ package tc.oc.pgm.util.xml;
 import static tc.oc.pgm.util.Assert.assertNotNull;
 import static tc.oc.pgm.util.Assert.assertTrue;
 
-import com.google.common.collect.Sets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.jdom2.Attribute;
 import org.jdom2.Element;
 import org.jdom2.located.Located;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A hybrid wrapper for either an {@link Element} or an {@link Attribute}, enabling both of them to
@@ -183,7 +183,7 @@ public class Node {
 
   public static List<Node> fromChildren(List<Node> nodes, Element el, String... aliases)
       throws InvalidXMLException {
-    for (Element child : ((InheritingElement) el).getChildren(Sets.newHashSet(aliases))) {
+    for (Element child : ((InheritingElement) el).getChildren(Set.of(aliases))) {
       nodes.add(new Node(child));
     }
     return nodes;

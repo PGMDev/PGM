@@ -2,7 +2,7 @@ package tc.oc.pgm.core;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Lists;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
@@ -86,7 +86,7 @@ public class CoreModule implements MapModule<CoreMatchModule> {
     @Override
     public CoreModule parse(MapFactory context, Logger logger, Document doc)
         throws InvalidXMLException {
-      List<CoreFactory> coreFactories = Lists.newArrayList();
+      List<CoreFactory> coreFactories = new ArrayList<>();
       HashMap<TeamFactory, Integer> serialNumbers = new HashMap<>();
 
       for (Element coreEl : XMLUtils.flattenElements(doc.getRootElement(), "cores", "core")) {

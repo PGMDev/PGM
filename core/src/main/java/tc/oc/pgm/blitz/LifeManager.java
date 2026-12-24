@@ -3,14 +3,14 @@ package tc.oc.pgm.blitz;
 import static tc.oc.pgm.util.Assert.assertNotNull;
 import static tc.oc.pgm.util.Assert.assertTrue;
 
-import com.google.common.collect.Maps;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
 public class LifeManager {
 
   final int lives;
-  final Map<UUID, Integer> livesLeft = Maps.newHashMap();
+  final Map<UUID, Integer> livesLeft = new HashMap<>();
 
   public LifeManager(int lives) {
     assertTrue(lives > 0, "lives must be greater than zero");

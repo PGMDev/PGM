@@ -1,6 +1,6 @@
 package tc.oc.pgm.enderchest;
 
-import com.google.common.collect.Lists;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.logging.Logger;
 import org.jdom2.Document;
@@ -44,7 +44,7 @@ public class EnderChestModule implements MapModule<EnderChestMatchModule> {
 
       boolean enabled = false;
       DropoffFallback fallback = DropoffFallback.AUTO;
-      List<Dropoff> dropoffs = Lists.newArrayList();
+      List<Dropoff> dropoffs = new ArrayList<>();
 
       for (Element enderchestEl : doc.getRootElement().getChildren("enderchest")) {
         fallback = XMLUtils.parseEnum(

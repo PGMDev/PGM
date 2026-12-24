@@ -5,11 +5,11 @@ import static net.kyori.adventure.text.Component.translatable;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSet;
-import com.google.common.collect.Lists;
-import com.google.common.collect.Maps;
-import com.google.common.collect.Sets;
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -80,14 +80,14 @@ public class ShopModule implements MapModule<ShopMatchModule> {
         throws InvalidXMLException {
       var parser = factory.getParser();
       PointParser pointParser = new PointParser(factory);
-      Map<String, Shop> shops = Maps.newHashMap();
-      Set<ShopKeeper> keepers = Sets.newHashSet();
+      Map<String, Shop> shops = new HashMap<>();
+      Set<ShopKeeper> keepers = new HashSet<>();
 
       // Parse Shops
       for (Element shop : XMLUtils.flattenElements(doc.getRootElement(), "shops")) {
         String shopId = XMLUtils.getRequiredAttribute(shop, "id").getValue();
         String shopName = XMLUtils.getNullableAttribute(shop, "name");
-        List<Category> categories = Lists.newArrayList();
+        List<Category> categories = new ArrayList<>();
 
         for (Element category : XMLUtils.getChildren(shop, "category")) {
           Attribute categoryId = XMLUtils.getRequiredAttribute(category, "id");
@@ -133,7 +133,7 @@ public class ShopModule implements MapModule<ShopMatchModule> {
 
   private static List<Icon> parseIcons(Element category, XMLFluentParser parser)
       throws InvalidXMLException {
-    List<Icon> icons = Lists.newArrayList();
+    List<Icon> icons = new ArrayList<>();
     for (Element icon : XMLUtils.getChildren(category, "item")) {
       icons.add(parseIcon(icon, parser));
     }
@@ -173,7 +173,7 @@ public class ShopModule implements MapModule<ShopMatchModule> {
 
   public static List<Payment> parsePayments(Element parent, XMLFluentParser parser)
       throws InvalidXMLException {
-    List<Payment> payments = Lists.newArrayList();
+    List<Payment> payments = new ArrayList<>();
     for (Element payment : XMLUtils.getChildren(parent, "payment")) {
       payments.add(parsePayment(payment, parser));
     }
