@@ -83,12 +83,50 @@ public class ModernPlayerUtils implements PlayerUtils {
 
   @Override
   public void setAbsorption(LivingEntity entity, double health) {
-    entity.setAbsorptionAmount((float) health);
+    entity.setAbsorptionAmount(Math.max(0, health));
   }
 
   @Override
   public double getAbsorption(LivingEntity entity) {
     return entity.getAbsorptionAmount();
+  }
+
+  private final Identifier ABSORPTION_CAP =
+      Identifier.fromNamespaceAndPath("pgm", "custom_absorption_cap");
+
+  @Override
+  public void setAbsorptionCap(Player player, double cap) {
+    var nmsPlayer = ((CraftPlayer) player).getHandle();
+    var attr = nmsPlayer.getAttributes().getInstance(Attributes.MAX_ABSORPTION);
+    if (attr == null) return;
+    if (cap > 0) {
+      attr.addOrUpdateTransientModifier(
+          new AttributeModifier(ABSORPTION_CAP, cap, AttributeModifier.Operation.ADD_VALUE));
+    } else {
+      attr.removeModifier(ABSORPTION_CAP);
+    }
+  }
+
+  private final Identifier ABSORPTION_ADDITION =
+      Identifier.fromNamespaceAndPath("pgm", "absorption_addition");
+
+  @Override
+  public void setAbsorptionAfterAddition(Player player, double health, int amplifier) {
+    var nmsPlayer = ((CraftPlayer) player).getHandle();
+    var attr = nmsPlayer.getAttributes().getInstance(Attributes.MAX_ABSORPTION);
+    if (attr == null) return;
+    // Adding the effect only raises absorption to a minimum, so it can be set ahead of time.
+    // The effect is yet to raise the cap though, so make room for it in the meantime.
+    attr.addOrUpdateTransientModifier(
+        new AttributeModifier(ABSORPTION_ADDITION, health, AttributeModifier.Operation.ADD_VALUE));
+    setAbsorption(player, health);
+    attr.removeModifier(ABSORPTION_ADDITION);
+  }
+
+  @Override
+  public void setAbsorptionAfterRemoval(LivingEntity entity, double health, int amplifier) {
+    // Removing the effect only lowers the cap, it doesn't subtract any absorption
+    setAbsorption(entity, health);
   }
 
   @Override

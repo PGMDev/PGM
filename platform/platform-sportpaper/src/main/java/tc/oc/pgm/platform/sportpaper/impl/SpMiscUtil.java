@@ -55,11 +55,6 @@ public class SpMiscUtil implements MiscUtils {
   }
 
   @Override
-  public void createExplosion(Entity source, float power, boolean fire, boolean destroy) {
-    source.getWorld().createExplosion(source, source.getLocation(), power, fire, destroy);
-  }
-
-  @Override
   public PlayerDeathEvent createDeathEvent(
       Player player, EntityDamageEvent.DamageCause dmg, List<ItemStack> drops, String msg) {
     return new PlayerDeathEvent(player, drops, 0, msg);
@@ -92,6 +87,16 @@ public class SpMiscUtil implements MiscUtils {
   }
 
   @Override
+  public int getArrowKnockback(Arrow arrow) {
+    return arrow.getKnockbackStrength();
+  }
+
+  @Override
+  public boolean isArrow(Class<? extends Entity> entityClass) {
+    return Arrow.class.isAssignableFrom(entityClass);
+  }
+
+  @Override
   public int getWorldDataVersion(Path levelDat) {
     try {
       var dataTag = NBTCompressedStreamTools.a(Files.newInputStream(levelDat)).getCompound("Data");
@@ -113,6 +118,12 @@ public class SpMiscUtil implements MiscUtils {
   @SuppressWarnings("PatternValidation")
   public Key getSoundKey(String name) {
     return key(CraftSound.getSound(Sound.valueOf(name)));
+  }
+
+  @Override
+  public boolean isKnownSound(Key key) {
+    // There is no authoritative list of sound keys in legacy
+    return true;
   }
 
   @Override

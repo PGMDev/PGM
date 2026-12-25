@@ -5,6 +5,7 @@ import static tc.oc.pgm.util.text.TemporalComponent.ticker;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
@@ -17,6 +18,7 @@ import tc.oc.pgm.api.player.MatchPlayer;
 import tc.oc.pgm.kits.tag.ItemTags;
 import tc.oc.pgm.util.TimeUtils;
 import tc.oc.pgm.util.inventory.InventoryUtils;
+import tc.oc.pgm.util.inventory.Slot;
 import tc.oc.pgm.util.text.TextTranslations;
 
 public class ProjectileCooldowns {
@@ -59,11 +61,10 @@ public class ProjectileCooldowns {
 
     if (runnableTask != null && !this.runnableTask.isDone()) return;
 
-    this.runnableTask =
-        player
-            .getMatch()
-            .getExecutor(MatchScope.RUNNING)
-            .scheduleAtFixedRate(this.runnable, 0, TimeUtils.TICK, TimeUnit.MILLISECONDS);
+    this.runnableTask = player
+        .getMatch()
+        .getExecutor(MatchScope.RUNNING)
+        .scheduleAtFixedRate(this.runnable, 0, TimeUtils.TICK, TimeUnit.MILLISECONDS);
   }
 
   private void end() {
@@ -89,7 +90,7 @@ public class ProjectileCooldowns {
 
   private class CooldownRunnable extends BukkitRunnable {
 
-    long lastUpdateSeconds = 0;
+    private final Map<Slot, Long> lastUpdateSeconds = new HashMap<>();
 
     @Override
     public void run() {
@@ -102,13 +103,13 @@ public class ProjectileCooldowns {
 
       if (initialSize == cooldowns.size()) {
         // Tick the held item if cooldowns active
-        setItemCooldown(inventory.getItemInHand(), now);
+        Slot.Equipment.hands().forEach(hand -> setItemCooldown(hand, inventory, now));
       } else {
         inventory.forEach(this::resetItemCooldownName);
       }
 
       if (cooldowns.isEmpty()) {
-        lastUpdateSeconds = -1;
+        lastUpdateSeconds.clear();
         end();
       }
     }
@@ -125,7 +126,8 @@ public class ProjectileCooldowns {
       }
     }
 
-    private void setItemCooldown(ItemStack item, Instant now) {
+    private void setItemCooldown(Slot hand, PlayerInventory inventory, Instant now) {
+      ItemStack item = hand.getItem(inventory);
       if (InventoryUtils.isNothing(item)) return;
 
       ProjectileDefinition definition = pmm.getProjectileDefinition(item);
@@ -140,9 +142,9 @@ public class ProjectileCooldowns {
 
       // Only update countdown text every 1 second
       // Do not update for cooldowns under 200ms (to prevent rapid name changes)
-      if (lastUpdateSeconds != displaySeconds && timeLeft.toMillis() >= 200) {
+      if (timeLeft.toMillis() >= 200
+          && !Objects.equals(lastUpdateSeconds.put(hand, displaySeconds), displaySeconds)) {
         setItemCountdownName(item, displaySeconds);
-        lastUpdateSeconds = displaySeconds;
       }
     }
   }

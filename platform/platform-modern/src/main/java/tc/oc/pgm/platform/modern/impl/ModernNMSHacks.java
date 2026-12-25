@@ -49,9 +49,11 @@ import org.bukkit.craftbukkit.CraftChunk;
 import org.bukkit.craftbukkit.CraftServer;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.entity.CraftEntity;
+import org.bukkit.craftbukkit.entity.CraftFireball;
 import org.bukkit.craftbukkit.generator.CraftWorldInfo;
 import org.bukkit.craftbukkit.util.CraftMagicNumbers;
 import org.bukkit.craftbukkit.util.CraftNamespacedKey;
+import org.bukkit.entity.AbstractWindCharge;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
@@ -63,6 +65,7 @@ import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.WorldInfo;
 import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemType;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
@@ -105,7 +108,10 @@ public class ModernNMSHacks implements NMSHacks {
 
   @Override
   public void setFireballDirection(Fireball entity, Vector direction) {
-    entity.setAcceleration(direction.multiply(0.1D));
+    // Wind charges are fireballs, but don't accelerate
+    if (entity instanceof AbstractWindCharge) return;
+    // Fireball#setAcceleration would also overwrite the velocity
+    ((CraftFireball) entity).getHandle().accelerationPower = direction.length() * 0.1D;
   }
 
   @Override
@@ -375,6 +381,14 @@ public class ModernNMSHacks implements NMSHacks {
   @Override
   public void cleanupPlayer(Player player) {
     player.setKiller(null);
+    player.setFreezeTicks(0);
+    player.setBeeStingersInBody(0);
+    player.setGliding(false);
+    player.clearActiveItem();
+
+    for (ItemType type : org.bukkit.Registry.ITEM) {
+      if (player.getCooldown(type.key()) > 0) player.setCooldown(type.key(), 0);
+    }
   }
 
   @Override
@@ -399,6 +413,16 @@ public class ModernNMSHacks implements NMSHacks {
   @Override
   public int getMaxWorldSize(World world) {
     return ((CraftWorld) world).getHandle().getWorldBorder().getAbsoluteMaxSize();
+  }
+
+  @Override
+  public int getMinWorldHeight(World world) {
+    return world.getMinHeight();
+  }
+
+  @Override
+  public int getMaxWorldHeight(World world) {
+    return world.getMaxHeight();
   }
 
   @Override

@@ -74,9 +74,9 @@ public class ModernListener implements Listener {
   public void onEffectChange(EntityPotionEffectEvent event) {
     handleCall(
         switch (event.getAction()) {
-          case ADDED -> new PotionEffectAddEvent(event.getEntity(), event.getNewEffect());
-          case REMOVED -> new PotionEffectRemoveEvent(event.getEntity(), event.getOldEffect());
-          default -> null;
+          case ADDED, CHANGED -> new PotionEffectAddEvent(event.getEntity(), event.getNewEffect());
+          case REMOVED, CLEARED ->
+            new PotionEffectRemoveEvent(event.getEntity(), event.getOldEffect());
         },
         event);
   }

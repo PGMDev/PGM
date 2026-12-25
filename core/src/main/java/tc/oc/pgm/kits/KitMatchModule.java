@@ -1,7 +1,6 @@
 package tc.oc.pgm.kits;
 
 import static net.kyori.adventure.text.Component.translatable;
-import static tc.oc.pgm.util.bukkit.MiscUtils.MISC_UTILS;
 
 import java.util.Set;
 import org.bukkit.Material;
@@ -31,6 +30,7 @@ import tc.oc.pgm.kits.tag.Grenade;
 import tc.oc.pgm.kits.tag.ItemTags;
 import tc.oc.pgm.util.event.ItemTransferEvent;
 import tc.oc.pgm.util.event.PlayerItemTransferEvent;
+import tc.oc.pgm.util.inventory.InventoryUtils;
 import tc.oc.pgm.util.inventory.Slot;
 
 @ListenerScope(MatchScope.RUNNING)
@@ -38,10 +38,17 @@ public class KitMatchModule implements MatchModule, Listener {
 
   private final Match match;
   private final Set<KitRule> kitRules;
+  private final boolean hasShields;
 
-  public KitMatchModule(Match match, Set<KitRule> kitRules) {
+  public KitMatchModule(Match match, Set<KitRule> kitRules, boolean hasShields) {
     this.match = match;
     this.kitRules = kitRules;
+    this.hasShields = hasShields;
+  }
+
+  /** If any of the map's kits may give players a shield. */
+  public boolean hasShields() {
+    return hasShields;
   }
 
   @Override
@@ -98,10 +105,9 @@ public class KitMatchModule implements MatchModule, Listener {
     switch (event.getAction()) {
       case HOTBAR_SWAP:
       case HOTBAR_MOVE_AND_READD:
-        Slot slot = Slot.Hotbar.forIndex(event.getHotbarButton());
+        Slot slot = InventoryUtils.getSwappedSlot(event);
         if (slot == null) return;
-        ItemStack item = event.getWhoClicked().getInventory().getItem(slot.getIndex());
-        if (isLocked(item)) break;
+        if (isLocked(slot.getItem(event.getWhoClicked().getInventory()))) break;
 
       case PICKUP_ALL:
       case PICKUP_HALF:
@@ -148,8 +154,9 @@ public class KitMatchModule implements MatchModule, Listener {
     if (event.getEntity().getShooter() instanceof Player) {
       Grenade grenade = Grenade.get(event.getEntity());
       if (grenade != null) {
-        MISC_UTILS.createExplosion(event.getEntity(), grenade.power, grenade.fire, grenade.destroy);
-        event.getEntity().remove();
+        var entity = event.getEntity();
+        entity.getWorld().createExplosion(entity, grenade.power, grenade.fire, grenade.destroy);
+        entity.remove();
       }
     }
   }
@@ -195,9 +202,9 @@ public class KitMatchModule implements MatchModule, Listener {
 
   @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
   public void checkInfiniteBlocks(BlockPlaceEvent event) {
-    final ItemStack item = event.getPlayer().getItemInHand();
+    final ItemStack item = event.getItemInHand();
     if (ItemTags.INFINITE.has(item)) {
-      // infinite block contains -1 items, giving -1 items sets the amount back to -1
+      // Top the stack back up, so placing never depletes it
       item.setAmount(ItemKit.INFINITE_STACK_SIZE);
     }
   }

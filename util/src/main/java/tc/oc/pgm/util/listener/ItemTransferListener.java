@@ -1,6 +1,8 @@
 package tc.oc.pgm.util.listener;
 
+import java.util.Arrays;
 import java.util.Map;
+import java.util.stream.Stream;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Item;
@@ -20,9 +22,12 @@ import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.MerchantInventory;
+import org.bukkit.inventory.PlayerInventory;
 import tc.oc.pgm.util.bukkit.Sounds;
 import tc.oc.pgm.util.event.ItemTransferEvent;
 import tc.oc.pgm.util.event.PlayerItemTransferEvent;
+import tc.oc.pgm.util.inventory.InventoryUtils;
+import tc.oc.pgm.util.inventory.Slot;
 
 /** A listener that calls {@link ItemTransferEvent} and {@link PlayerItemTransferEvent}. */
 public class ItemTransferListener implements Listener {
@@ -125,10 +130,10 @@ public class ItemTransferListener implements Listener {
         // Swap with own inventory is not a transfer
         return;
       }
-      boolean cancelled = event.isCancelled();
-      int quantity = event.getCurrentItem().getAmount();
+      if (!canPlaceSwapped(event, player, null, inventory, event.getCursor())) return;
 
-      // The take event has no items on the cursor, because those will be placed by the second event
+      // The take event has no items on the cursor, because those were placed by the first event
+      int quantity = event.getCurrentItem().getAmount();
       PlayerItemTransferEvent transferEvent = new PlayerItemTransferEvent(
           event,
           ItemTransferEvent.Reason.TAKE,
@@ -140,27 +145,7 @@ public class ItemTransferListener implements Listener {
           quantity,
           null);
       callEvent(transferEvent);
-      cancelled = cancelled | event.isCancelled() | quantity != transferEvent.getQuantity();
-
-      // Remove the item from the inventory so handlers of the second event can see that it is gone
-      ItemStack oldInvStack = event.getCurrentItem();
-      event.setCurrentItem(null);
-
-      quantity = event.getCursor().getAmount();
-      transferEvent = new PlayerItemTransferEvent(
-          event,
-          ItemTransferEvent.Reason.PLACE,
-          player,
-          null,
-          inventory,
-          event.getCursor(),
-          null,
-          event.getCursor().getAmount(),
-          event.getCursor());
-      event.setCancelled(cancelled | event.isCancelled() | quantity != transferEvent.getQuantity());
-
-      // Replace the old item in the inventory
-      event.setCurrentItem(oldInvStack);
+      if (transferEvent.getQuantity() != quantity) event.setCancelled(true);
 
       return;
     }
@@ -240,17 +225,24 @@ public class ItemTransferListener implements Listener {
           // Ignore intra-inventory swap
           return;
         }
+        Slot swapped = InventoryUtils.getSwappedSlot(event);
+        if (swapped == null) return;
+        ItemStack swappedItem = swapped.getItem(player.getInventory());
         if (event.getCurrentItem() != null && event.getCurrentItem().getType() != Material.AIR) {
+          // On modern both stacks trade places
+          if (event.getAction() == InventoryAction.HOTBAR_SWAP
+              && swappedItem != null
+              && !canPlaceSwapped(event, player, player.getInventory(), inventory, swappedItem))
+            return;
+
           // Moving an item onto the hotbar
           type = ItemTransferEvent.Reason.TAKE;
           itemStack = event.getCurrentItem();
           fromInventory = inventory;
           toInventory = player.getInventory();
         } else {
-          itemStack = player.getInventory().getItem(event.getHotbarButton());
-          if (itemStack == null || itemStack.getType() == Material.AIR) {
-            return;
-          }
+          itemStack = swappedItem;
+          if (itemStack == null) return;
           // Moving an item out of the hotbar
           type = ItemTransferEvent.Reason.PLACE;
           fromInventory = player.getInventory();
@@ -269,9 +261,12 @@ public class ItemTransferListener implements Listener {
     switch (event.getAction()) {
       case PICKUP_ALL: // left-click stack with empty cursor
       case DROP_ALL_SLOT: // press control-drop key while hovering over stack
+        initialQuantity = event.getCurrentItem().getAmount();
+        break;
+
       case HOTBAR_SWAP:
       case HOTBAR_MOVE_AND_READD:
-        initialQuantity = event.getCurrentItem().getAmount();
+        initialQuantity = itemStack.getAmount();
         break;
 
       case PLACE_ALL: // left-click with cursor stack on empty slot or matching stack with enough
@@ -400,7 +395,9 @@ public class ItemTransferListener implements Listener {
 
           case HOTBAR_SWAP:
           case HOTBAR_MOVE_AND_READD:
-            otherItem = player.getInventory().getItem(event.getHotbarButton());
+            Slot slot = InventoryUtils.getSwappedSlot(event);
+            if (slot == null) break;
+            otherItem = slot.getItem(player.getInventory());
 
             item = event.getCurrentItem();
             if (item != null && item.getType() != Material.AIR) {
@@ -409,12 +406,12 @@ public class ItemTransferListener implements Listener {
 
               item = item.clone();
               item.setAmount(quantity);
-              player.getInventory().setItem(event.getHotbarButton(), item);
+              slot.setItem(player.getInventory(), item);
 
               if (otherItem != null) {
                 player.getInventory().addItem(otherItem);
               }
-            } else if (otherItem != null && otherItem.getType() != Material.AIR) {
+            } else if (otherItem != null) {
               // Move item off of hotbar
               otherItem.setAmount(otherItem.getAmount() - quantity);
               otherItem = otherItem.clone();
@@ -605,6 +602,28 @@ public class ItemTransferListener implements Listener {
     }
   }
 
+  /**
+   * Call the event for the stack being placed by a swap, cancelling the swap if it's denied. Must
+   * be done before the event for the other stack, or that would be considered taken regardless.
+   */
+  private static boolean canPlaceSwapped(
+      InventoryClickEvent event, Player player, Inventory from, Inventory to, ItemStack stack) {
+    int quantity = stack.getAmount();
+    PlayerItemTransferEvent transferEvent = new PlayerItemTransferEvent(
+        event,
+        ItemTransferEvent.Reason.PLACE,
+        player,
+        from,
+        to,
+        stack,
+        null,
+        quantity,
+        event.getCursor());
+    callEvent(transferEvent);
+    if (transferEvent.getQuantity() != quantity) event.setCancelled(true);
+    return !event.isCancelled();
+  }
+
   private static void callEvent(final ItemTransferEvent event) {
     Bukkit.getPluginManager().callEvent(event);
   }
@@ -632,8 +651,13 @@ public class ItemTransferListener implements Listener {
   }
 
   private static int getQuantityPlaceable(final ItemStack stack, final Inventory inventory) {
+    // Transfers into a player's inventory only fill its storage, never the armor or off-hand
+    Stream<ItemStack> contents = inventory instanceof PlayerInventory
+        ? Slot.Storage.storage().map(s -> s.getItem(inventory))
+        : Arrays.stream(inventory.getContents());
+
     int transferrable = 0;
-    for (ItemStack slotStack : inventory.getContents()) {
+    for (ItemStack slotStack : (Iterable<ItemStack>) contents::iterator) {
       if (slotStack == null) {
         return stack.getAmount();
       } else if (slotStack.isSimilar(stack)) {
