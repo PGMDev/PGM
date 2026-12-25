@@ -6,7 +6,7 @@ import static net.kyori.adventure.text.event.ClickEvent.runCommand;
 import static net.kyori.adventure.text.event.HoverEvent.showText;
 import static tc.oc.pgm.api.map.MapSource.DEFAULT_VARIANT;
 import static tc.oc.pgm.util.Assert.assertNotNull;
-import static tc.oc.pgm.util.bukkit.MiscUtils.MISC_UTILS;
+import static tc.oc.pgm.util.world.WorldStorage.WORLD_STORAGE;
 
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
@@ -14,6 +14,7 @@ import com.google.common.collect.ImmutableSortedSet;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Range;
 import java.lang.ref.SoftReference;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -389,6 +390,7 @@ public class MapInfoImpl implements MapInfo {
     private final boolean customId;
     private final String world;
     private final Range<Version> serverVersions;
+    private final boolean worldSupported;
 
     public VariantData(Element root, @Nullable Element el) throws InvalidXMLException {
       String name = assertNotNull(Node.fromRequiredChildOrAttr(root, "name").getValueNormalize());
@@ -422,10 +424,13 @@ public class MapInfoImpl implements MapInfo {
       this.customId = slug != null;
       this.mapId = assertNotNull(slug != null ? slug : StringUtils.slugify(mapName));
 
+      var sourceDir = source.getAbsoluteDir();
+      var worldDir = world != null ? sourceDir.resolve(world) : sourceDir;
       this.serverVersions = XMLUtils.parseClosedRange(
           fallback(minVer, maxVer),
-          parseOrInferMinimumVersion(source, minVer),
+          parseOrInferMinimumVersion(worldDir, minVer),
           XMLUtils.parseSemanticVersion(maxVer));
+      this.worldSupported = WORLD_STORAGE.isWorldSupported(worldDir);
     }
 
     static <T> T fallback(T obj, T fallback) {
@@ -462,16 +467,18 @@ public class MapInfoImpl implements MapInfo {
       return serverVersions;
     }
 
+    @Override
+    public boolean isServerSupported() {
+      return worldSupported && VariantInfo.super.isServerSupported();
+    }
+
     @Nullable
-    private Version parseOrInferMinimumVersion(MapSource source, @Nullable Node minVer)
+    private Version parseOrInferMinimumVersion(Path worldDir, @Nullable Node minVer)
         throws InvalidXMLException {
       if (minVer != null) return XMLUtils.parseSemanticVersion(minVer);
       /* Infer the map version from the DataVersion field in level.dat. If 1.13+, set that as
       the min version to avoid legacy servers crashing when loading the chunks. */
-      var sourceDir = source.getAbsoluteDir();
-      var levelDat = (world != null ? sourceDir.resolve(world) : sourceDir).resolve("level.dat");
-
-      var mapDataVersion = MISC_UTILS.getWorldDataVersion(levelDat);
+      var mapDataVersion = WORLD_STORAGE.getWorldDataVersion(worldDir);
       if (mapDataVersion >= DataVersions.V1_13) return VERSION_1_13;
       return null;
     }
