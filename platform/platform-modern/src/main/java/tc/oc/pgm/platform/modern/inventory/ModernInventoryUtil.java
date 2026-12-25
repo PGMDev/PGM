@@ -38,7 +38,7 @@ import tc.oc.pgm.util.platform.Supports;
 import tc.oc.pgm.util.xml.InvalidXMLException;
 import tc.oc.pgm.util.xml.Node;
 
-@Supports(value = PAPER, minVersion = "1.21.11")
+@Supports(value = PAPER, minVersion = "26.3")
 public class ModernInventoryUtil implements InventoryUtils.InventoryUtilsPlatform {
 
   @Override
@@ -74,7 +74,7 @@ public class ModernInventoryUtil implements InventoryUtils.InventoryUtilsPlatfor
 
   @Override
   public ItemStack craftItemCopy(ItemStack item) {
-    return CraftItemStack.asCraftCopy(item);
+    return item.clone();
   }
 
   @Override
