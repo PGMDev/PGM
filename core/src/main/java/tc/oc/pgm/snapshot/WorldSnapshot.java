@@ -1,7 +1,10 @@
 package tc.oc.pgm.snapshot;
 
+import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
+
 import java.util.HashMap;
 import java.util.Map;
+import org.bukkit.Chunk;
 import org.bukkit.ChunkSnapshot;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -61,7 +64,11 @@ public class WorldSnapshot {
    */
   public void saveSnapshot(ChunkVector cv, @Nullable BlockState oldState) {
     chunkSnapshots.computeIfAbsent(cv, vec -> {
-      if (oldState == null) return vec.getChunk(world).getChunkSnapshot(false, false, false);
+      Chunk chunk = vec.getChunk(world);
+      if (oldState == null) {
+        NMS_HACKS.postProcessChunk(chunk);
+        return chunk.getChunkSnapshot(false, false, false);
+      }
 
       // ChunkSnapshot will have the post-event state unless we revert
       Block block = oldState.getBlock();
@@ -71,9 +78,14 @@ public class WorldSnapshot {
       boolean isModified = !old.equals(current);
       if (isModified) old.applyTo(block, false);
 
-      var snap = vec.getChunk(world).getChunkSnapshot(false, false, false);
+      // Post-process with the old block in place, so connections to it are kept in the snapshot
+      boolean postProcessed = NMS_HACKS.postProcessChunk(chunk);
+      var snap = chunk.getChunkSnapshot(false, false, false);
 
-      if (isModified) current.applyTo(block, false);
+      if (isModified) {
+        current.applyTo(block, false);
+        if (postProcessed) NMS_HACKS.updateNeighbourShapes(block);
+      }
 
       return snap;
     });
