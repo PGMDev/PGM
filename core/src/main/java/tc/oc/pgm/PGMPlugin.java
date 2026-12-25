@@ -48,6 +48,7 @@ import tc.oc.pgm.command.util.PGMCommandGraph;
 import tc.oc.pgm.db.CacheDatastore;
 import tc.oc.pgm.db.SQLDatastore;
 import tc.oc.pgm.db.SqlUsernameResolver;
+import tc.oc.pgm.entity.FrozenEntityListener;
 import tc.oc.pgm.integrations.SimpleVanishIntegration;
 import tc.oc.pgm.listeners.AntiGriefListener;
 import tc.oc.pgm.listeners.InitialMatchLoader;
@@ -418,6 +419,7 @@ public class PGMPlugin extends JavaPlugin implements PGM, Listener {
     registerEvents(nameDecorationRegistry);
     registerEvents(new PGMListener(this, matchManager));
     registerEvents(new AntiGriefListener(matchManager));
+    registerEvents(new FrozenEntityListener());
     registerEvents(new RestartListener(this, matchManager));
     registerEvents(new WorldProblemListener(this));
     registerEvents(new MatchAnnouncer());
