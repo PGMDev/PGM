@@ -1,7 +1,6 @@
 package tc.oc.pgm.util.listener;
 
 import java.util.Map;
-import java.util.WeakHashMap;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -10,13 +9,14 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
-import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.event.player.PlayerTeleportEvent.TeleportCause;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.util.Vector;
 import tc.oc.pgm.util.Audience;
 import tc.oc.pgm.util.block.BlockVectors;
+import tc.oc.pgm.util.bukkit.OnlinePlayerMapAdapter;
 import tc.oc.pgm.util.event.PlayerCoarseMoveEvent;
 
 /** A listener that calls {@link PlayerCoarseMoveEvent}. */
@@ -26,7 +26,11 @@ public class PlayerMoveListener implements Listener {
   // coarse movement events. If a player is not in this list, then
   // the next movement event they generate can be assumed valid
   // on its own.
-  private final Map<Player, Location> lastToLocation = new WeakHashMap<>();
+  private final Map<Player, Location> lastToLocation;
+
+  public PlayerMoveListener(Plugin plugin) {
+    this.lastToLocation = new OnlinePlayerMapAdapter<>(plugin);
+  }
 
   private void updateLastToLocation(Player player, Location location) {
     this.lastToLocation.put(player, location);
@@ -170,12 +174,6 @@ public class PlayerMoveListener implements Listener {
   @EventHandler(priority = EventPriority.MONITOR)
   public void onPlayerTeleportMonitor(final PlayerTeleportEvent event) {
     this.handleMovementMonitor(event);
-  }
-
-  @EventHandler(priority = EventPriority.MONITOR)
-  public void onPlayerQuit(final PlayerQuitEvent event) {
-    // Faster & predictable cleanup even if player object fails to GC
-    this.lastToLocation.remove(event.getPlayer());
   }
 
   private void handleMovementMonitor(PlayerMoveEvent event) {

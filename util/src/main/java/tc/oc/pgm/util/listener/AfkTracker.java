@@ -25,12 +25,14 @@ import tc.oc.pgm.util.event.PlayerCoarseMoveEvent;
 
 public class AfkTracker implements Listener {
 
+  private final JavaPlugin plugin;
   private final Map<Player, Activity> activityMap;
 
   // By recycling cached instants we avoid creating a ton of objects.
   private Instant now = Instant.now();
 
   public AfkTracker(JavaPlugin plugin) {
+    this.plugin = plugin;
     this.activityMap = new OnlinePlayerMapAdapter<>(plugin);
     Bukkit.getScheduler().scheduleSyncRepeatingTask(plugin, () -> now = Instant.now(), 0L, 5L);
   }
@@ -78,7 +80,10 @@ public class AfkTracker implements Listener {
 
   @EventHandler
   public void onPlayerChat(AsyncPlayerChatEvent event) {
-    track(event.getPlayer());
+    // The activity map is not thread-safe
+    var player = event.getPlayer();
+    if (event.isAsynchronous()) Bukkit.getScheduler().runTask(plugin, () -> track(player));
+    else track(player);
   }
 
   @EventHandler

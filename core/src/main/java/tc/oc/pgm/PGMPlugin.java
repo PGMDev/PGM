@@ -408,7 +408,7 @@ public class PGMPlugin extends JavaPlugin implements PGM, Listener {
     Platform.MANIFEST.onEnable(this);
 
     registerEvents(new PlayerBlockListener());
-    registerEvents(new PlayerMoveListener());
+    registerEvents(new PlayerMoveListener(this));
     registerEvents(new ItemTransferListener());
     registerEvents(new TNTMinecartPlacementListener());
     registerEvents(matchManager);
