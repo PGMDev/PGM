@@ -3,6 +3,7 @@ package tc.oc.pgm.tracker.trackers;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.logging.Logger;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -10,6 +11,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.jetbrains.annotations.Nullable;
 import tc.oc.pgm.api.match.Match;
+import tc.oc.pgm.api.match.MatchScope;
 import tc.oc.pgm.api.player.MatchPlayer;
 import tc.oc.pgm.api.player.ParticipantState;
 import tc.oc.pgm.api.player.event.MatchPlayerDeathEvent;
@@ -20,9 +22,9 @@ import tc.oc.pgm.tracker.info.GenericDamageInfo;
 import tc.oc.pgm.util.ClassLogger;
 
 /**
- * - Resolves all damage done to players and tracks the most recent one - Wraps {@link
- * PlayerDeathEvent}s in a {@link MatchPlayerDeathEvent}, together with the causing info - Displays
- * death messages
+ * - Resolves all damage done to players and tracks the most recent one - Wraps
+ * {@link PlayerDeathEvent}s in a {@link MatchPlayerDeathEvent}, together with the causing info -
+ * Displays death messages
  */
 public class DeathTracker implements Listener {
 
@@ -60,6 +62,25 @@ public class DeathTracker implements Listener {
     return null;
   }
 
+  /** Kill a player on the next tick, regardless of damage rules and without crediting anyone. */
+  public void kill(MatchPlayer victim) {
+    if (!match.isRunning()) return;
+
+    // Wait for any spawn or damage in progress, as dying during either leaves it half-finished
+    match.getExecutor(MatchScope.RUNNING).execute(() -> {
+      if (!victim.isAlive()) return;
+
+      lastDamageInfos.put(victim, new GenericDamageInfo(EntityDamageEvent.DamageCause.CUSTOM));
+      DamageHistoryMatchModule dhm = match.getModule(DamageHistoryMatchModule.class);
+      if (dhm != null) dhm.getDamageHistory(victim).clear();
+
+      Player bukkit = victim.getBukkit();
+      bukkit.setHealth(0);
+      // SportPaper sets the health after the death event, which undoes the reset done during it
+      if (bukkit.getHealth() <= 0) bukkit.setHealth(bukkit.getMaxHealth());
+    });
+  }
+
   /** Must run after {@link tc.oc.pgm.spawns.SpawnMatchModule#onVanillaDeath} */
   @EventHandler(priority = EventPriority.NORMAL)
   public void onPlayerDeath(PlayerDeathEvent event) {
@@ -74,8 +95,7 @@ public class DeathTracker implements Listener {
     DamageHistoryMatchModule dhm = match.getModule(DamageHistoryMatchModule.class);
     if (dhm != null) assister = dhm.getAssister(victim);
 
-    match.callEvent(
-        new MatchPlayerDeathEvent(
-            event, victim, info, CombatLogTracker.isCombatLog(event), assister));
+    match.callEvent(new MatchPlayerDeathEvent(
+        event, victim, info, CombatLogTracker.isCombatLog(event), assister));
   }
 }
