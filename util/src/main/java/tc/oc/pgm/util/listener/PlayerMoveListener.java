@@ -1,5 +1,7 @@
 package tc.oc.pgm.util.listener;
 
+import static tc.oc.pgm.util.nms.PlayerUtils.PLAYER_UTILS;
+
 import java.util.Map;
 import java.util.WeakHashMap;
 import org.bukkit.Bukkit;
@@ -29,6 +31,7 @@ public class PlayerMoveListener implements Listener {
   private final Map<Player, Location> lastToLocation = new WeakHashMap<>();
 
   private void updateLastToLocation(Player player, Location location) {
+    if (!PLAYER_UTILS.willBeOnline(player)) return;
     this.lastToLocation.put(player, location);
   }
 

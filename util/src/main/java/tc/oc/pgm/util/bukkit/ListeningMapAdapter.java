@@ -150,4 +150,14 @@ public abstract class ListeningMapAdapter<K, V> extends ForwardingMap<K, V> impl
   protected Map<K, V> delegate() {
     return this.map;
   }
+
+  @Override
+  public boolean equals(Object obj) {
+    return this == obj;
+  }
+
+  @Override
+  public int hashCode() {
+    return System.identityHashCode(this);
+  }
 }
