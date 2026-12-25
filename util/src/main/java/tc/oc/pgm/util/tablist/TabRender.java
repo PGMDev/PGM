@@ -14,6 +14,7 @@ import tc.oc.pgm.util.Audience;
 import tc.oc.pgm.util.nms.EnumPlayerInfoAction;
 import tc.oc.pgm.util.nms.packets.Packet;
 import tc.oc.pgm.util.nms.packets.TabPackets;
+import tc.oc.pgm.util.skin.Skin;
 import tc.oc.pgm.util.text.TextTranslations;
 
 public class TabRender {
@@ -50,12 +51,10 @@ public class TabRender {
 
   private void appendAddition(TabEntry entry, int index) {
     var renderedDisplayName = this.getJson(entry);
+    Skin skin = entry.getSkin(this.view);
     this.addPacket.addPlayerInfo(
-        entry.getId(),
-        entry.getName(this.view),
-        entry.getPing(),
-        entry.getSkin(this.view),
-        renderedDisplayName);
+        entry.getId(), entry.getName(this.view), entry.getPing(), skin, renderedDisplayName);
+    this.view.sentSkins.put(entry, skin);
 
     // Due to a client bug, display name is ignored in ADD_PLAYER packets,
     // so we have to send an UPDATE_DISPLAY_NAME afterward.
@@ -66,6 +65,7 @@ public class TabRender {
 
   private void appendRemoval(TabEntry entry) {
     this.removePacket.addPlayerInfo(entry.getId());
+    this.view.sentSkins.remove(entry);
 
     int entityId = entry.getFakeEntityId(this.view);
     if (entityId >= 0) {

@@ -2,12 +2,14 @@ package tc.oc.pgm.util.tablist;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Objects;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.jetbrains.annotations.Nullable;
 import tc.oc.pgm.util.bukkit.ViaUtils;
+import tc.oc.pgm.util.skin.Skin;
 import tc.oc.pgm.util.text.TextTranslations;
 
 /**
@@ -32,6 +34,9 @@ public class TabView {
   protected final TabViewDirtyTracker dirtyTracker;
   private final TabEntry[] slots, rendered;
   private Component header, footer;
+
+  // The skin last sent to the viewer for each entry, maintained by TabRender
+  final Map<TabEntry, Skin> sentSkins = new HashMap<>();
 
   // Only used for legacy players, initialized on enable
   protected @Nullable TabDisplay display = null;
@@ -269,9 +274,12 @@ public class TabView {
 
       // Build the update packet from entries with new content that are not being added or removed
       for (int i = 0; i < this.size; i++) {
-        if (this.slots[i].isDirty(this)) {
-          render.updateEntry(this.slots[i], i);
-        }
+        TabEntry entry = this.slots[i];
+        if (!entry.isDirty(this)) continue;
+
+        // A name change may also reveal or hide a disguise, so update the skin with it
+        if (isSkinOutdated(entry)) render.refreshEntry(entry, i);
+        else render.updateEntry(entry, i);
       }
     }
   }
@@ -361,11 +369,18 @@ public class TabView {
     render.finish();
   }
 
+  private boolean isSkinOutdated(TabEntry entry) {
+    return !sentSkins.containsKey(entry)
+        || !Objects.equals(sentSkins.get(entry), entry.getSkin(this));
+  }
+
   protected void refreshEntry(TabEntry entry) {
     if (this.manager == null || this.display != null) return;
 
-    TabRender render = new TabRender(this);
     int slot = getSlot(entry);
+    if (slot < this.size && !isSkinOutdated(entry)) return;
+
+    TabRender render = new TabRender(this);
     if (slot < this.size) {
       render.refreshEntry(entry, slot);
     } else {
