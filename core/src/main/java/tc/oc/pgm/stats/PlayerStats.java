@@ -5,6 +5,7 @@ import static tc.oc.pgm.stats.StatType.Builtin.DEATHS;
 import static tc.oc.pgm.stats.StatType.Builtin.KILLS;
 import static tc.oc.pgm.stats.StatType.Builtin.KILL_DEATH_RATIO;
 import static tc.oc.pgm.stats.StatType.Builtin.KILL_STREAK;
+import static tc.oc.pgm.util.player.PlayerComponent.player;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -12,18 +13,32 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.jspecify.annotations.Nullable;
+import tc.oc.pgm.api.integration.Integration;
 import tc.oc.pgm.api.match.MatchScope;
+import tc.oc.pgm.api.party.Competitor;
 import tc.oc.pgm.api.player.MatchPlayer;
 import tc.oc.pgm.api.setting.SettingKey;
 import tc.oc.pgm.api.setting.SettingValue;
+import tc.oc.pgm.teams.Team;
 import tc.oc.pgm.util.Audience;
+import tc.oc.pgm.util.Players;
+import tc.oc.pgm.util.named.NameStyle;
+import tc.oc.pgm.util.skin.Skin;
 
 /** A wrapper for stat info belonging to a {@link tc.oc.pgm.api.player.MatchPlayer} */
 public class PlayerStats implements StatHolder {
 
   // A reference to the players global stats to be incremented along with team based stats
   private final PlayerStats parent;
-  private final Component component;
+
+  // The identity last used by the player, only set for team stats (or global stats in FFA)
+  private @Nullable Player player;
+  private @Nullable Component component;
+  private @Nullable String nick;
+  private @Nullable Skin fakeSkin;
 
   private Duration timePlayed;
   private Instant inTime;
@@ -66,14 +81,26 @@ public class PlayerStats implements StatHolder {
   private Future<?> hotbarTask;
 
   public PlayerStats() {
-    this(null, null);
+    this(null);
   }
 
-  public PlayerStats(PlayerStats parent, Component component) {
+  private PlayerStats(@Nullable PlayerStats parent) {
     this.parent = parent;
-    this.component = component;
     this.timePlayed = Duration.ZERO;
     this.inTime = null;
+  }
+
+  public PlayerStats(PlayerStats parent, MatchPlayer player, Team team) {
+    this(parent);
+    setIdentity(player, team);
+  }
+
+  /** Store the player's current identity, colored for the given competitor */
+  protected void setIdentity(MatchPlayer player, Competitor competitor) {
+    this.player = player.getBukkit();
+    this.component = player(player, competitor, NameStyle.VERBOSE);
+    this.nick = Integration.getNick(this.player);
+    this.fakeSkin = this.nick == null ? null : Integration.getFakeSkin(this.player);
   }
 
   // Methods to update the stats, should only be accessed by StatsMatchModule
@@ -306,8 +333,18 @@ public class PlayerStats implements StatHolder {
         .scheduleWithFixedDelay(new HotbarStatsRunner(player), 0, 1, TimeUnit.SECONDS));
   }
 
-  public Component getPlayerComponent() {
+  public @Nullable Component getPlayerComponent() {
     return component;
+  }
+
+  /** The fake skin used by the stored identity, or null for the player's original skin */
+  public @Nullable Skin getPlayerFakeSkin() {
+    return fakeSkin;
+  }
+
+  /** Should the owner of the stored identity be revealed to the given viewer? */
+  public boolean shouldRevealNick(CommandSender viewer) {
+    return nick == null || Players.shouldReveal(viewer, player, nick);
   }
 
   public void startParticipation() {

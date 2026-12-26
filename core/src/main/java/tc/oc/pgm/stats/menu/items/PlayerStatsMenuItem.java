@@ -5,7 +5,11 @@ import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.translatable;
 import static net.kyori.adventure.text.JoinConfiguration.separator;
 import static net.kyori.adventure.text.format.NamedTextColor.GRAY;
-import static tc.oc.pgm.stats.StatType.Builtin.*;
+import static tc.oc.pgm.stats.StatType.Builtin.ASSISTS;
+import static tc.oc.pgm.stats.StatType.Builtin.DEATHS;
+import static tc.oc.pgm.stats.StatType.Builtin.KILLS;
+import static tc.oc.pgm.stats.StatType.Builtin.KILL_DEATH_RATIO;
+import static tc.oc.pgm.stats.StatType.Builtin.KILL_STREAK;
 import static tc.oc.pgm.stats.StatsMatchModule.damageComponent;
 import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
 import static tc.oc.pgm.util.nms.PlayerUtils.PLAYER_UTILS;
@@ -22,7 +26,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -118,17 +121,14 @@ public class PlayerStatsMenuItem implements MenuItem {
   public void onClick(Player player, ClickType clickType) {}
 
   @Override
-  public ItemMeta modifyMeta(ItemMeta meta) {
+  public ItemMeta modifyMeta(ItemMeta meta, Player viewer) {
     SkullMeta skullMeta = (SkullMeta) meta;
-    Skin playerSkin = skin;
+    boolean reveal = stats.shouldRevealNick(viewer);
+    Skin fakeSkin = reveal ? null : stats.getPlayerFakeSkin();
 
-    // Fetch fake skin if using one
-    Player bukkitPlayer = Bukkit.getPlayer(uuid);
-    if (bukkitPlayer != null) {
-      playerSkin = PLAYER_UTILS.getPlayerSkin(bukkitPlayer);
-    }
-
-    NMS_HACKS.setSkullMetaOwner(skullMeta, "name", uuid, playerSkin);
+    // This is sent to the client, so avoid leaking the real id
+    UUID visibleId = reveal ? uuid : UUID.randomUUID();
+    NMS_HACKS.setSkullMetaOwner(skullMeta, "name", visibleId, fakeSkin != null ? fakeSkin : skin);
 
     return skullMeta;
   }

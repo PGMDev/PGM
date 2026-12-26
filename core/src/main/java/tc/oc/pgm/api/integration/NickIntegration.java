@@ -39,7 +39,7 @@ public interface NickIntegration {
    * always can, so this is only for additional viewers. Use
    * {@link tc.oc.pgm.util.Players#shouldRevealNick} to check for all.
    *
-   * @param player The nicked player
+   * @param player The player, who may no longer be nicked or online
    * @param viewer The viewer
    * @return True if the viewer can see the player's real name and skin
    */

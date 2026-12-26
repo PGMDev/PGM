@@ -16,23 +16,35 @@ import tc.oc.pgm.api.player.MatchPlayer;
 
 public class Players {
 
+  /** Check if both are the same player, even if they have reconnected */
+  public static boolean isSelf(CommandSender viewer, Player other) {
+    return viewer instanceof Player p && p.getUniqueId().equals(other.getUniqueId());
+  }
+
   public static boolean isVisible(CommandSender viewer, Player other) {
     return !Integration.isVanished(other) || viewer.hasPermission(Permissions.VANISH);
   }
 
   public static boolean shouldReveal(CommandSender viewer, Player other) {
-    return viewer == other || (isVisible(viewer, other) && shouldRevealNick(viewer, other));
+    return shouldReveal(viewer, other, Integration.getNick(other));
+  }
+
+  /** Like {@link #shouldReveal(CommandSender, Player)}, but for a previously used nick */
+  public static boolean shouldReveal(CommandSender viewer, Player other, @Nullable String nick) {
+    return isSelf(viewer, other)
+        || (isVisible(viewer, other) && (nick == null || canRevealNick(viewer, other)));
   }
 
   public static @Nullable String getEffectiveNick(CommandSender viewer, Player other) {
     String nick = Integration.getNick(other);
-    return nick == null
-            || viewer == other
-            || isFriend(viewer, other)
-            || viewer.hasPermission(Permissions.STAFF)
-            || Integration.canRevealNick(other, viewer)
-        ? null
-        : nick;
+    return nick == null || canRevealNick(viewer, other) ? null : nick;
+  }
+
+  private static boolean canRevealNick(CommandSender viewer, Player other) {
+    return isSelf(viewer, other)
+        || isFriend(viewer, other)
+        || viewer.hasPermission(Permissions.STAFF)
+        || Integration.canRevealNick(other, viewer);
   }
 
   public static boolean shouldRevealNick(CommandSender viewer, Player other) {

@@ -50,6 +50,8 @@ public class NameDecorationRegistryImpl implements NameDecorationRegistry, Liste
   @EventHandler(priority = EventPriority.LOW)
   public void onPlayerJoin(PlayerJoinEvent e) {
     e.getPlayer().setMetadata(METADATA_KEY, METADATA_VALUE);
+    // Decorations cached while they were offline may be incomplete
+    invalidate(e.getPlayer().getUniqueId());
   }
 
   @EventHandler
@@ -69,15 +71,13 @@ public class NameDecorationRegistryImpl implements NameDecorationRegistry, Liste
   @EventHandler(priority = EventPriority.MONITOR)
   public void onPlayerQuit(PlayerQuitEvent event) {
     event.getPlayer().removeMetadata(METADATA_KEY, METADATA_VALUE.getOwningPlugin());
-    decorationCache.invalidate(event.getPlayer().getUniqueId());
-    PlayerComponent.RENDERER.decorationChanged(event.getPlayer().getUniqueId());
+    invalidate(event.getPlayer().getUniqueId());
   }
 
   @EventHandler
   public void onNameDecorationChange(NameDecorationChangeEvent event) {
     if (event.getUUID() == null) return;
-    decorationCache.invalidate(event.getUUID());
-    PlayerComponent.RENDERER.decorationChanged(event.getUUID());
+    invalidate(event.getUUID());
 
     final Player player = Bukkit.getPlayer(event.getUUID());
     final MatchPlayer matchPlayer = PGM.get().getMatchManager().getPlayer(player);
@@ -86,6 +86,11 @@ public class NameDecorationRegistryImpl implements NameDecorationRegistry, Liste
     matchPlayer
         .getBukkit()
         .setDisplayName(getDecoratedName(player, matchPlayer.getParty().getColor()));
+  }
+
+  private void invalidate(UUID uuid) {
+    decorationCache.invalidate(uuid);
+    PlayerComponent.RENDERER.decorationChanged(uuid);
   }
 
   @Override
