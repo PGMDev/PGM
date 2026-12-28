@@ -6,9 +6,7 @@ import static net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePac
 import static net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Action.UPDATE_LISTED;
 import static tc.oc.pgm.util.platform.Supports.Variant.PAPER;
 
-import com.mojang.authlib.GameProfile;
 import io.papermc.paper.adventure.PaperAdventure;
-import io.papermc.paper.profile.MutablePropertyMap;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.EnumSet;
@@ -34,7 +32,7 @@ import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.NameTagVisibility;
 import org.jspecify.annotations.Nullable;
-import tc.oc.pgm.platform.modern.util.Skins;
+import tc.oc.pgm.platform.modern.impl.ModernPlayerUtils;
 import tc.oc.pgm.util.nms.EnumPlayerInfoAction;
 import tc.oc.pgm.util.nms.packets.Packet;
 import tc.oc.pgm.util.nms.packets.TabPackets;
@@ -160,8 +158,7 @@ public class ModernTabPackets implements TabPackets {
         @Nullable Skin skin,
         net.kyori.adventure.text.@Nullable Component displayName) {
 
-      GameProfile profile = new GameProfile(uuid, name, new MutablePropertyMap());
-      if (skin != null) Skins.toProfile(profile, skin);
+      var profile = ModernPlayerUtils.makeProfile(uuid, name, skin);
 
       packet
           .entries()

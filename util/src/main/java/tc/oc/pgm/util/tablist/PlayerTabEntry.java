@@ -5,9 +5,10 @@ import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
 import static tc.oc.pgm.util.nms.PlayerUtils.PLAYER_UTILS;
 
 import java.util.UUID;
-import java.util.function.BiFunction;
+import java.util.function.BiPredicate;
 import java.util.function.Function;
 import net.kyori.adventure.text.Component;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.util.event.player.PlayerSkinPartsChangeEvent;
@@ -24,15 +25,18 @@ public class PlayerTabEntry extends DynamicTabEntry {
 
   private static boolean showPing = false;
   private static Function<Player, Component> playerComponent = p -> text(p.getName());
-  private static BiFunction<Player, Player, @Nullable Skin> playerSkin = (player, viewer) -> null;
+  private static Function<Player, @Nullable Skin> getFakeSkin = _ -> null;
+  private static BiPredicate<CommandSender, Player> canSeeSkin = (_, _) -> false;
 
   public static void setPlayerComponent(Function<Player, Component> playerComponent) {
     PlayerTabEntry.playerComponent = playerComponent;
   }
 
   /** Set the skin provider, called with (player, viewer). Null means the player's own skin. */
-  public static void setPlayerSkin(BiFunction<Player, Player, @Nullable Skin> playerSkin) {
-    PlayerTabEntry.playerSkin = playerSkin;
+  public static void setPlayerSkin(
+      Function<Player, @Nullable Skin> fakeSkin, BiPredicate<CommandSender, Player> canSeeSkin) {
+    PlayerTabEntry.getFakeSkin = fakeSkin;
+    PlayerTabEntry.canSeeSkin = canSeeSkin;
   }
 
   public static void setShowRealPing(boolean showPing) {
@@ -54,11 +58,13 @@ public class PlayerTabEntry extends DynamicTabEntry {
   }
 
   protected final Player player;
+  protected Skin realSkin, fakeSkin = null;
   private final int spareEntityId;
 
   public PlayerTabEntry(Player player) {
     super(randomUUIDVersion2SameDefaultSkin(player.getUniqueId()));
     this.player = player;
+    this.invalidateSkin();
     this.spareEntityId = NMS_HACKS.allocateEntityId();
   }
 
@@ -83,8 +89,7 @@ public class PlayerTabEntry extends DynamicTabEntry {
     if (viewer == null) {
       return null;
     }
-    Skin skin = playerSkin.apply(player, viewer);
-    return skin != null ? skin : PLAYER_UTILS.getPlayerSkin(player);
+    return fakeSkin != null && !canSeeSkin.test(viewer, player) ? fakeSkin : realSkin;
   }
 
   @Override
@@ -98,6 +103,11 @@ public class PlayerTabEntry extends DynamicTabEntry {
     if (this.player == event.getPlayer()) {
       this.updateFakeEntity();
     }
+  }
+
+  public void invalidateSkin() {
+    this.realSkin = PLAYER_UTILS.getPlayerSkin(this.player);
+    this.fakeSkin = getFakeSkin.apply(this.player);
   }
 
   @Override

@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
@@ -128,6 +129,11 @@ public class TabRender {
   }
 
   public void updateEntry(TabEntry entry, int index) {
+    // If the skin changed, the update requires refreshing
+    if (!Objects.equals(view.sentSkins[index], entry.getSkin(view))) {
+      refreshEntry(entry, index);
+      return;
+    }
     this.updatePacket.addPlayerInfo(entry.getId(), this.getJson(entry));
   }
 

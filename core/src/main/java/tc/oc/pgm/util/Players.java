@@ -1,7 +1,5 @@
 package tc.oc.pgm.util;
 
-import static tc.oc.pgm.util.nms.PlayerUtils.PLAYER_UTILS;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -15,7 +13,6 @@ import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.Permissions;
 import tc.oc.pgm.api.integration.Integration;
 import tc.oc.pgm.api.player.MatchPlayer;
-import tc.oc.pgm.util.skin.Skin;
 
 public class Players {
 
@@ -45,11 +42,6 @@ public class Players {
   public static String getVisibleName(CommandSender viewer, Player other) {
     String nick = getEffectiveNick(viewer, other);
     return nick != null ? nick : other.getName();
-  }
-
-  public static Skin getVisibleSkin(CommandSender viewer, Player other) {
-    Skin fake = shouldRevealNick(viewer, other) ? null : Integration.getFakeSkin(other);
-    return fake != null ? fake : PLAYER_UTILS.getPlayerSkin(other);
   }
 
   public static List<String> getPlayerNames(CommandSender sender, String query) {

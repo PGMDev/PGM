@@ -2,6 +2,10 @@ package tc.oc.pgm.platform.modern.impl;
 
 import static tc.oc.pgm.util.platform.Supports.Variant.PAPER;
 
+import com.google.common.collect.ImmutableMultimap;
+import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.Property;
+import com.mojang.authlib.properties.PropertyMap;
 import it.unimi.dsi.fastutil.longs.LongIterator;
 import it.unimi.dsi.fastutil.longs.LongSet;
 import java.util.AbstractMap;
@@ -32,7 +36,6 @@ import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.platform.modern.material.ModernBlockData;
 import tc.oc.pgm.platform.modern.packets.PacketManipulations;
-import tc.oc.pgm.platform.modern.util.Skins;
 import tc.oc.pgm.util.block.BlockVectorSet;
 import tc.oc.pgm.util.block.BlockVectors;
 import tc.oc.pgm.util.block.RayBlockIntersection;
@@ -62,7 +65,7 @@ public class ModernPlayerUtils implements PlayerUtils {
   @Override
   public Skin getPlayerSkin(Player player) {
     CraftPlayer craftPlayer = (CraftPlayer) player;
-    return Skins.fromProfile(craftPlayer.getProfile());
+    return getProfileSkin(craftPlayer.getProfile());
   }
 
   @Override
@@ -216,5 +219,21 @@ public class ModernPlayerUtils implements PlayerUtils {
         };
       }
     });
+  }
+
+  public static Skin getProfileSkin(GameProfile profile) {
+    for (Property property : profile.properties().get("textures")) {
+      return new Skin(property.value(), property.signature());
+    }
+    return Skin.EMPTY;
+  }
+
+  public static GameProfile makeProfile(UUID uuid, String name, Skin skin) {
+    var propertyMap = PropertyMap.EMPTY;
+    if (skin != null && !skin.isEmpty()) {
+      var prop = new Property("textures", skin.data(), skin.signature());
+      propertyMap = new PropertyMap(ImmutableMultimap.of("textures", prop));
+    }
+    return new GameProfile(uuid, name, propertyMap);
   }
 }

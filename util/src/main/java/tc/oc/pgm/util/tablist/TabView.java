@@ -2,7 +2,6 @@ package tc.oc.pgm.util.tablist;
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Objects;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
@@ -279,18 +278,11 @@ public class TabView {
 
       // Build the update packet from entries with new content that are not being added or removed
       for (int i = 0; i < this.size; i++) {
-        TabEntry entry = this.slots[i];
-        if (!entry.isDirty(this)) continue;
-
-        // Skins can't be updated in place, the entry must be re-added
-        if (isSkinOutdated(entry, i)) render.refreshEntry(entry, i);
-        else render.updateEntry(entry, i);
+        if (this.slots[i].isDirty(this)) {
+          render.updateEntry(this.slots[i], i);
+        }
       }
     }
-  }
-
-  private boolean isSkinOutdated(TabEntry entry, int index) {
-    return !Objects.equals(this.sentSkins[index], entry.getSkin(this));
   }
 
   public void markSlotsClean() {

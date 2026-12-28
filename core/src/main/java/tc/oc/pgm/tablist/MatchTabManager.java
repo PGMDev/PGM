@@ -18,6 +18,7 @@ import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.event.NameDecorationChangeEvent;
+import tc.oc.pgm.api.integration.Integration;
 import tc.oc.pgm.api.map.Contributor;
 import tc.oc.pgm.api.match.Match;
 import tc.oc.pgm.api.match.event.MatchAfterLoadEvent;
@@ -128,7 +129,7 @@ public class MatchTabManager extends TabManager implements Listener {
     }
 
     PlayerTabEntry.setPlayerComponent(pl -> player(pl, NameStyle.TAB));
-    PlayerTabEntry.setPlayerSkin((pl, viewer) -> Players.getVisibleSkin(viewer, pl));
+    PlayerTabEntry.setPlayerSkin(Integration::getFakeSkin, Players::shouldRevealNick);
   }
 
   protected static TabEntry[] headerFactory(Match match) {
@@ -241,8 +242,15 @@ public class MatchTabManager extends TabManager implements Listener {
   }
 
   protected void invalidate(MatchPlayer player) {
+    invalidate(player, false);
+  }
+
+  protected void invalidate(MatchPlayer player, boolean invalidateSkin) {
     var entry = getPlayerEntryOrNull(player);
-    if (entry != null) entry.invalidate();
+    if (entry != null) {
+      if (invalidateSkin) entry.invalidateSkin();
+      entry.invalidate();
+    }
     for (Contributor author : player.getMatch().getMap().getAuthors()) {
       if (author.isPlayer(player.getId())) {
         MapTabEntry mapEntry = mapEntries.get(player.getMatch());
@@ -372,7 +380,7 @@ public class MatchTabManager extends TabManager implements Listener {
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onPlayerNameChange(NameDecorationChangeEvent event) {
     MatchPlayer player = PGM.get().getMatchManager().getPlayer(event.getUUID());
-    if (player != null) invalidate(player);
+    if (player != null) invalidate(player, true);
   }
 
   private Integer getRenderBatchSize() {
