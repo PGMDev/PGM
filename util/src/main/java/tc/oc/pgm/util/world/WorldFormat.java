@@ -6,12 +6,11 @@ import java.util.List;
 
 public enum WorldFormat {
   /** A CraftBukkit world folder, with a {@code level.dat} at its root */
-  LEGACY(List.of("level.dat", "region", "entities", "poi", "data", "DIM-1", "DIM1", "dimensions")),
+  LEGACY(List.of("level.dat", "region", "entities", "data", "DIM-1", "DIM1", "dimensions")),
   /** A Paper per-dimension folder, without a {@code level.dat} */
   DIMENSION(List.of(
       "region",
       "entities",
-      "poi",
       "data/minecraft/game_rules.dat",
       "data/minecraft/maps",
       "data/minecraft/weather.dat",
