@@ -40,7 +40,7 @@ public class Structure implements Feature<StructureDefinition> {
                   : " (set air=\"true\" to capture air, or check its region)"));
     }
 
-    // Regions may extend below the world, the origin must match the lowest layer captured
+    // The region may extend below the world, where there are no blocks to save
     this.origin = region
         .getBounds()
         .getBlockMin(

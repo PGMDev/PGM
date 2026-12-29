@@ -90,8 +90,6 @@ public class FiniteBlockRegion implements RegionDefinition.HardStatic {
     return randomBlock;
   }
 
-  // The blocks were already collected from a world, so all of these are the same
-
   @Override
   public Iterator<BlockVector> getBlockVectorIterator() {
     return blockVectors.iterator();

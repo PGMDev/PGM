@@ -178,12 +178,6 @@ public class Bounds {
     return Math.ceil(value - 0.5d);
   }
 
-  /**
-   * Get the lowest block in these bounds, with its height clamped to the given limits.
-   *
-   * @param minY the lowest block height, inclusive
-   * @param maxY the highest block height, exclusive
-   */
   public BlockVector getBlockMin(int minY, int maxY) {
     return new BlockVector(
         roundDown(min.getX()) + 0.5d,
@@ -216,12 +210,7 @@ public class Bounds {
     return (int) (size.getX() * size.getY() * size.getZ());
   }
 
-  /**
-   * Iterate over all the block locations within these bounds, in Z-major order.
-   *
-   * @param minY the lowest block height to include
-   * @param maxY the highest block height, exclusive
-   */
+  /** Iterate over all the block locations within these bounds, in Z-major order. */
   public Iterator<BlockVector> getBlockIterator(int minY, int maxY) {
     if (!this.isBlockFinite()) {
       throw new UnsupportedOperationException("Cannot get all blocks from an infinite region");

@@ -219,7 +219,7 @@ public class CombatLogTracker implements Listener {
       int maxY = location.getWorld().getMaxHeight();
 
       if (location.getY() > maxY) {
-        // If player is above the build limit, assume they fell at least to there
+        // If player is above maxY, assume they fell at least to there
         fallDistance += location.getY() - maxY;
         location.setY(maxY);
       }

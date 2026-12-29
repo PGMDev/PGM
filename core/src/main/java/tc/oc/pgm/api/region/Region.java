@@ -56,10 +56,10 @@ public interface Region extends TypedFilter<LocationQuery> {
     }
 
     /**
-     * Iterate over all the blocks inside this region, assuming the world of the current match.
+     * Iterate over all the blocks inside this region, in the current match's world.
      *
      * @throws UnsupportedOperationException if the region's blocks are not enumerable
-     * @deprecated Use {@link #getBlockVectorIterator(World)}, as the blocks depend on the world
+     * @deprecated use {@link #getBlockVectorIterator(World)}
      */
     @Deprecated
     default Iterator<BlockVector> getBlockVectorIterator() {
@@ -69,11 +69,7 @@ public interface Region extends TypedFilter<LocationQuery> {
       return getBlockVectorIterator(match.getWorld());
     }
 
-    /**
-     * Get all the blocks inside this region, assuming the world of the current match.
-     *
-     * @deprecated Use {@link #getBlockVectors(World)}, as the blocks depend on the world
-     */
+    /** @deprecated use {@link #getBlockVectors(World)} */
     @Deprecated
     default Iterable<BlockVector> getBlockVectors() {
       return this::getBlockVectorIterator;
@@ -192,7 +188,7 @@ public interface Region extends TypedFilter<LocationQuery> {
   }
 
   /**
-   * Iterate over all the blocks inside this region that are within the world's height limits.
+   * Iterate over all the blocks inside this region, in the given world.
    *
    * @throws UnsupportedOperationException if the region's blocks are not enumerable
    */
@@ -206,7 +202,6 @@ public interface Region extends TypedFilter<LocationQuery> {
         region::contains);
   }
 
-  /** Get all the blocks inside this region that are within the world's height limits. */
   default Iterable<BlockVector> getBlockVectors(World world) {
     return () -> getBlockVectorIterator(world);
   }

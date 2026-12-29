@@ -33,7 +33,7 @@ public final class Trackers {
   public static double distanceFromRanged(RangedInfo rangedInfo, @Nullable Location deathLocation) {
     if (rangedInfo.getOrigin() == null || deathLocation == null) return Double.NaN;
 
-    // When players fall in the void, use the bottom of the world as their death location
+    // When players fall in the void, use minY as their death location
     int minY = NMS_HACKS.getMinWorldHeight(deathLocation.getWorld());
     if (deathLocation.getY() < minY) {
       deathLocation = deathLocation.clone();

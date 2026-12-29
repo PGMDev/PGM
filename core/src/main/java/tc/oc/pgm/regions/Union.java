@@ -12,7 +12,7 @@ import tc.oc.pgm.api.region.Region;
 import tc.oc.pgm.util.block.BlockVectorSet;
 
 public class Union extends CompositeRegion {
-  // Shared by all worlds using this region, must not capture the world or its height limits
+  // Reused between matches, must not capture the world
   private Function<World, Iterator<BlockVector>> iteratorFactory;
 
   public Union(Region... regions) {
@@ -80,7 +80,7 @@ public class Union extends CompositeRegion {
    * (non-overlapping children). When children overlap, pgm will pick full-scan or filtered child
    * scan based on how much emptiness exists.
    *
-   * @return A factory for iterators over the region, usable with any world
+   * @return A factory for iterators over the region
    */
   private Function<World, Iterator<BlockVector>> createIteratorFactory(World world) {
     int minY = NMS_HACKS.getMinWorldHeight(world), maxY = world.getMaxHeight();

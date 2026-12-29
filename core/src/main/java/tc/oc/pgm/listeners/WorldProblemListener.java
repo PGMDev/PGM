@@ -79,7 +79,7 @@ public class WorldProblemListener implements Listener {
         }
       }
 
-      // Remove all block 36 and remember the ones at the bottom so VoidFilter can check them
+      // Remove all block 36 and remember the ones at minY so VoidFilter can check them
       int minY = NMS_HACKS.getMinWorldHeight(event.getWorld());
       for (Block block36 : NMS_HACKS.getBlocks(event.getChunk(), Materials.MOVING_PISTON)) {
         if (block36.getY() == minY) {
