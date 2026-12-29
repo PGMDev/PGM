@@ -4,6 +4,7 @@ import static tc.oc.pgm.util.bukkit.MiscUtils.MISC_UTILS;
 import static tc.oc.pgm.util.nms.Packets.ENTITIES;
 import static tc.oc.pgm.util.platform.Supports.Variant.PAPER;
 
+import ca.spottedleaf.moonrise.patches.chunk_system.level.chunk.ChunkSystemLevelChunk;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.Dynamic;
@@ -16,6 +17,8 @@ import java.util.OptionalLong;
 import java.util.UUID;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
@@ -29,6 +32,8 @@ import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.util.worldupdate.UpgradeProgress;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.dimension.LevelStem;
@@ -129,6 +134,34 @@ public class ModernNMSHacks implements NMSHacks {
       return realInventory instanceof DoubleChestInventory
           ? Bukkit.createInventory(viewer, realInventory.getSize())
           : Bukkit.createInventory(viewer, realInventory.getType());
+    }
+  }
+
+  @Override
+  public boolean postProcessChunk(Chunk chunk) {
+    // Update block shapes (eg: wall connections) of upgraded legacy chunks before they tick
+    if (!(((CraftChunk) chunk).getHandle(ChunkStatus.FULL) instanceof LevelChunk levelChunk)
+        || ((ChunkSystemLevelChunk) levelChunk).moonrise$isPostProcessingDone()) return false;
+    levelChunk.postProcessGeneration(((CraftWorld) chunk.getWorld()).getHandle());
+    return true;
+  }
+
+  @Override
+  public void updateNeighbourShapes(Block block) {
+    ServerLevel level = ((CraftWorld) block.getWorld()).getHandle();
+    BlockPos pos = new BlockPos(block.getX(), block.getY(), block.getZ());
+    for (Direction direction : Direction.values()) {
+      BlockPos neighbor = pos.relative(direction);
+      BlockState state = level.getBlockState(neighbor);
+      BlockState updated =
+          net.minecraft.world.level.block.Block.updateFromNeighbourShapes(state, level, neighbor);
+      if (updated != state && !updated.isAir()) {
+        level.setBlock(
+            neighbor,
+            updated,
+            net.minecraft.world.level.block.Block.UPDATE_CLIENTS
+                | net.minecraft.world.level.block.Block.UPDATE_KNOWN_SHAPE);
+      }
     }
   }
 
