@@ -407,11 +407,6 @@ public class ModernNMSHacks implements NMSHacks {
   }
 
   @Override
-  public int getMaxWorldHeight(World world) {
-    return world.getMaxHeight();
-  }
-
-  @Override
   public int allocateEntityId() {
     return Bukkit.getUnsafe().nextEntityId();
   }

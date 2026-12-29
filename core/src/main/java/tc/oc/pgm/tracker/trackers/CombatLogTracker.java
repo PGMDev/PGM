@@ -216,7 +216,7 @@ public class CombatLogTracker implements Listener {
       int waterDepth = 0;
       Location location = player.getLocation();
       int minY = NMS_HACKS.getMinWorldHeight(location.getWorld());
-      int maxY = NMS_HACKS.getMaxWorldHeight(location.getWorld());
+      int maxY = location.getWorld().getMaxHeight();
 
       if (location.getY() > maxY) {
         // If player is above the build limit, assume they fell at least to there

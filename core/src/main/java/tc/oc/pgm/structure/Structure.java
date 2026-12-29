@@ -44,8 +44,7 @@ public class Structure implements Feature<StructureDefinition> {
     this.origin = region
         .getBounds()
         .getBlockMin(
-            NMS_HACKS.getMinWorldHeight(match.getWorld()),
-            NMS_HACKS.getMaxWorldHeight(match.getWorld()));
+            NMS_HACKS.getMinWorldHeight(match.getWorld()), match.getWorld().getMaxHeight());
 
     snapshot.saveRegion(region);
     if (definition.clearSource()) snapshot.removeBlocks(region, new BlockVector(), false);

@@ -23,7 +23,7 @@ public class InternalMatchModule implements MatchModule, Listener {
       double fromY = event.getFrom().getY();
       double toY = event.getTo().getY();
       double minY = NMS_HACKS.getMinWorldHeight(event.getTo().getWorld());
-      double maxY = NMS_HACKS.getMaxWorldHeight(event.getTo().getWorld()) - 1;
+      double maxY = event.getTo().getWorld().getMaxHeight() - 1;
 
       if ((fromY >= minY && fromY < maxY) && (toY < minY || toY >= maxY)) {
         event.setCancelled(true);

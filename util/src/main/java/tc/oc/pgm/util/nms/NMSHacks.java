@@ -58,8 +58,6 @@ public interface NMSHacks {
 
   int getMinWorldHeight(World world);
 
-  int getMaxWorldHeight(World world);
-
   int allocateEntityId();
 
   boolean isLegacyWorld(World world);

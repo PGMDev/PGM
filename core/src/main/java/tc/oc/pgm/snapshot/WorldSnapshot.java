@@ -26,7 +26,7 @@ public class WorldSnapshot {
   public WorldSnapshot(World world) {
     this.world = world;
     this.minY = NMS_HACKS.getMinWorldHeight(world);
-    this.maxY = NMS_HACKS.getMaxWorldHeight(world);
+    this.maxY = world.getMaxHeight();
     this.worldEdit = new BudgetWorldEdit(world, this);
   }
 

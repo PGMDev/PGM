@@ -78,7 +78,7 @@ public class RegionPointProvider implements PointProvider {
     // Scan downward, then upward, for a safe point in the region. If spawn is outdoors, just scan
     // upward.
     int minY = NMS_HACKS.getMinWorldHeight(location.getWorld());
-    int maxY = NMS_HACKS.getMaxWorldHeight(location.getWorld());
+    int maxY = location.getWorld().getMaxHeight();
     for (; scanDirection <= 1; scanDirection += 2) {
       for (PointProviderLocation safe = location.clone();
           safe.getBlockY() >= minY && safe.getBlockY() < maxY && region.contains(safe);

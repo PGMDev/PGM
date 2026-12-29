@@ -146,12 +146,7 @@ public class MapDevCommand {
     }
 
     var maxBuild = viewer.getMatch().moduleRequire(RegionMatchModule.class).getMaxBuildHeight();
-    new DisplayRunner(
-        pl,
-        reg,
-        maxBuild == null
-            ? NMS_HACKS.getMaxWorldHeight(viewer.getMatch().getWorld()) - 1
-            : maxBuild);
+    new DisplayRunner(pl, reg, maxBuild == null ? world.getMaxHeight() - 1 : maxBuild);
   }
 
   private static class DisplayRunner implements Runnable {
@@ -175,9 +170,11 @@ public class MapDevCommand {
 
       var bounds = region.getBounds();
       Vector min = bounds.getMin(), max = bounds.getMax();
-      boolean hasBottom = min.getY() >= -64, hasTop = max.getY() <= 320;
-      if (!hasBottom) min.setY(-32);
-      if (!hasTop) max.setY(288);
+      int minY = NMS_HACKS.getMinWorldHeight(player.getWorld());
+      int maxY = player.getWorld().getMaxHeight();
+      boolean hasBottom = min.getY() >= minY - 64, hasTop = max.getY() <= maxY + 64;
+      if (!hasBottom) min.setY(minY - 32);
+      if (!hasTop) max.setY(maxY + 32);
 
       var center = min.clone().add(max).multiply(0.5);
       var size = max.clone().subtract(min);

@@ -180,8 +180,7 @@ public interface Region extends TypedFilter<LocationQuery> {
 
   default Iterator<BlockVector> getBlockVectorIterator(World world) {
     return getStatic(world)
-        .getBlockVectorIterator(
-            NMS_HACKS.getMinWorldHeight(world), NMS_HACKS.getMaxWorldHeight(world));
+        .getBlockVectorIterator(NMS_HACKS.getMinWorldHeight(world), world.getMaxHeight());
   }
 
   default Iterable<Block> getBlocks(World world) {

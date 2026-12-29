@@ -231,11 +231,6 @@ public class SpNMSHacks implements NMSHacks {
   }
 
   @Override
-  public int getMaxWorldHeight(World world) {
-    return world.getMaxHeight();
-  }
-
-  @Override
   public int allocateEntityId() {
     return Bukkit.allocateEntityId();
   }
