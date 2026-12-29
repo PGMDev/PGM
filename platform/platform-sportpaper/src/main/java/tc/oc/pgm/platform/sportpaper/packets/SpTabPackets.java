@@ -6,7 +6,6 @@ import static net.minecraft.server.v1_8_R3.PacketPlayOutPlayerInfo.EnumPlayerInf
 import static net.minecraft.server.v1_8_R3.PacketPlayOutPlayerInfo.EnumPlayerInfoAction.UPDATE_LATENCY;
 import static tc.oc.pgm.util.platform.Supports.Variant.SPORTPAPER;
 
-import com.mojang.authlib.GameProfile;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -28,7 +27,7 @@ import org.bukkit.craftbukkit.v1_8_R3.scoreboard.CraftTeam;
 import org.bukkit.entity.Player;
 import org.bukkit.scoreboard.NameTagVisibility;
 import org.jspecify.annotations.Nullable;
-import tc.oc.pgm.platform.sportpaper.utils.Skins;
+import tc.oc.pgm.platform.sportpaper.impl.SpPlayerUtils;
 import tc.oc.pgm.util.nms.EnumPlayerInfoAction;
 import tc.oc.pgm.util.nms.packets.Packet;
 import tc.oc.pgm.util.nms.packets.TabPackets;
@@ -132,8 +131,7 @@ public class SpTabPackets implements TabPackets, PacketSender {
     @Override
     public void addPlayerInfo(
         UUID uuid, String name, int ping, @Nullable Skin skin, @Nullable Component displayName) {
-      GameProfile profile = new GameProfile(uuid, name);
-      if (skin != null) Skins.toProfile(profile, skin);
+      var profile = SpPlayerUtils.makeProfile(uuid, name, skin);
 
       var nmsComponent =
           displayName == null ? null : (IChatBaseComponent) SERIALIZER.serialize(displayName);

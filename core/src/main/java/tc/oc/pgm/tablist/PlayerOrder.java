@@ -8,6 +8,7 @@ import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.Permissions;
 import tc.oc.pgm.api.integration.Integration;
 import tc.oc.pgm.api.player.MatchPlayer;
+import tc.oc.pgm.util.Players;
 
 /**
  * The default order that players are listed for a given viewer. Roughly speaking, the order is: 1.
@@ -37,9 +38,6 @@ public class PlayerOrder implements Comparator<MatchPlayer> {
     Player b = mb.getBukkit();
     Player viewer = this.viewer.getBukkit();
 
-    // Check if the viewer has staff permissions
-    boolean isStaff = viewer.hasPermission(Permissions.STAFF);
-
     // Check if viewer is in a squad with the player
     boolean aSquad = Integration.areInSquad(viewer, a);
     boolean bSquad = Integration.areInSquad(viewer, b);
@@ -54,8 +52,8 @@ public class PlayerOrder implements Comparator<MatchPlayer> {
     if (aFriend && !bFriend) return -1;
     else if (bFriend && !aFriend) return 1;
 
-    String aNick = aFriend || isStaff ? null : Integration.getNick(a);
-    String bNick = bFriend || isStaff ? null : Integration.getNick(b);
+    String aNick = Players.getEffectiveNick(viewer, a);
+    String bNick = Players.getEffectiveNick(viewer, b);
 
     // Check if 'a' and 'b' are staff members (only counts if they're not nicked)
     boolean aStaff = aNick == null && a.hasPermission(Permissions.STAFF);
@@ -68,7 +66,7 @@ public class PlayerOrder implements Comparator<MatchPlayer> {
     if (aNick != null && bNick != null) return aNick.compareToIgnoreCase(bNick);
 
     // If players have different permissions, the player with the highest ranked perm
-    // that the other one doesn't have is first. Disguised players effectively have no perms.
+    // that the other one doesn't have is first. Nicked players effectively have no perms.
     for (Config.Group group : PGM.get().getConfiguration().getGroups()) {
       if (group.getId().equalsIgnoreCase("default")) continue;
 

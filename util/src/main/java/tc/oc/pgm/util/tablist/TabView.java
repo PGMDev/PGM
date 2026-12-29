@@ -8,6 +8,7 @@ import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.jetbrains.annotations.Nullable;
 import tc.oc.pgm.util.bukkit.ViaUtils;
+import tc.oc.pgm.util.skin.Skin;
 import tc.oc.pgm.util.text.TextTranslations;
 
 /**
@@ -33,6 +34,9 @@ public class TabView {
   private final TabEntry[] slots, rendered;
   private Component header, footer;
 
+  // The skin last sent for each rendered slot, excluding header/footer
+  final Skin[] sentSkins;
+
   // Only used for legacy players, initialized on enable
   protected @Nullable TabDisplay display = null;
 
@@ -47,6 +51,7 @@ public class TabView {
     // Two extra slots for header/footer
     this.slots = new TabEntry[this.size + 2];
     this.rendered = new TabEntry[this.size + 2];
+    this.sentSkins = new Skin[this.size];
   }
 
   private void assertEnabled() {
@@ -221,6 +226,8 @@ public class TabView {
       // First search for entries that have been added, removed, or moved
       Map<TabEntry, Integer> removals = new HashMap<>();
       Map<TabEntry, Integer> additions = new HashMap<>();
+      // Copied since a move's old slot may have already been overwritten
+      Skin[] oldSkins = this.sentSkins.clone();
 
       for (int index = 0; index < this.size; index++) {
         TabEntry oldEntry = this.rendered[index];
@@ -236,6 +243,7 @@ public class TabView {
           } else {
             // We already saw the new entry removed from another slot, so it's actually being moved
             render.changeSlot(newEntry, oldIndex, index);
+            this.sentSkins[index] = oldSkins[oldIndex];
           }
 
           Integer newIndex = additions.remove(oldEntry);
@@ -245,6 +253,7 @@ public class TabView {
           } else {
             // We already saw the old entry added to another slot, so it's actually being moved
             render.changeSlot(oldEntry, index, newIndex);
+            this.sentSkins[newIndex] = oldSkins[index];
           }
         }
       }

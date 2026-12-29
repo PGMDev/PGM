@@ -8,6 +8,7 @@ import static tc.oc.pgm.util.reflect.ReflectionUtils.getField;
 import static tc.oc.pgm.util.reflect.ReflectionUtils.setField;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.authlib.properties.Property;
 import it.unimi.dsi.fastutil.shorts.ShortArrayList;
 import it.unimi.dsi.fastutil.shorts.ShortList;
 import java.lang.reflect.Field;
@@ -33,10 +34,9 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.player.PlayerTeleportEvent;
 import org.bukkit.util.Vector;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.platform.sportpaper.material.LegacyMaterialData;
 import tc.oc.pgm.platform.sportpaper.packets.PacketSender;
-import tc.oc.pgm.platform.sportpaper.utils.Skins;
 import tc.oc.pgm.util.block.BlockVectorSet;
 import tc.oc.pgm.util.block.BlockVectors;
 import tc.oc.pgm.util.block.RayBlockIntersection;
@@ -61,15 +61,7 @@ public class SpPlayerUtils implements PlayerUtils, PacketSender {
   @Override
   public Skin getPlayerSkin(Player player) {
     CraftPlayer craftPlayer = (CraftPlayer) player;
-    return Skins.fromProfile(craftPlayer.getProfile());
-  }
-
-  @Override
-  public Skin getPlayerSkinForViewer(Player player, Player viewer) {
-    return player.hasFakeSkin(viewer)
-        ? new Skin(
-            player.getFakeSkin(viewer).getData(), player.getFakeSkin(viewer).getSignature())
-        : getPlayerSkin(player);
+    return getProfileSkin(craftPlayer.getProfile());
   }
 
   @Override
@@ -200,5 +192,22 @@ public class SpPlayerUtils implements PlayerUtils, PacketSender {
     setField(packet, new ChunkCoordIntPair(msw(ch), lsw(ch)), CHUNK);
     setField(packet, changes, BLOCKS);
     return packet;
+  }
+
+  public static Skin getProfileSkin(GameProfile profile) {
+    for (Property property : profile.getProperties().get("textures")) {
+      return new Skin(property.getValue(), property.getSignature());
+    }
+    return Skin.EMPTY;
+  }
+
+  public static GameProfile makeProfile(UUID uuid, String name, Skin skin) {
+    GameProfile profile = new GameProfile(uuid, name);
+    if (skin != null && !skin.isEmpty()) {
+      profile
+          .getProperties()
+          .put("textures", new Property("textures", skin.data(), skin.signature()));
+    }
+    return profile;
   }
 }
