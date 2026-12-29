@@ -3,7 +3,6 @@ package tc.oc.pgm.regions;
 import static tc.oc.pgm.api.map.MapProtos.REGION_FIX_VERSION;
 
 import com.google.common.base.Joiner;
-import com.google.common.collect.Iterators;
 import java.util.Collection;
 import java.util.Iterator;
 import java.util.Random;
@@ -30,17 +29,17 @@ import tc.oc.pgm.util.material.MaterialMatcher;
  * all.
  */
 public class FiniteBlockRegion implements RegionDefinition.HardStatic {
-  private final BlockVectorSet positions;
+  private final BlockVectorSet blockVectors;
   private final Bounds bounds;
 
-  public FiniteBlockRegion(Collection<BlockVector> blocks) {
-    this.positions = BlockVectorSet.of(blocks);
+  private FiniteBlockRegion(Collection<BlockVector> blocks) {
+    this.blockVectors = BlockVectorSet.of(blocks);
 
     // calculate AABB
     Vector min = new Vector(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
     Vector max = new Vector(-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE);
 
-    for (BlockVector pos : this.positions) {
+    for (BlockVector pos : this.blockVectors) {
       min.setX(Math.min(min.getX(), pos.getBlockX()));
       min.setY(Math.min(min.getY(), pos.getBlockY()));
       min.setZ(Math.min(min.getZ(), pos.getBlockZ()));
@@ -55,7 +54,7 @@ public class FiniteBlockRegion implements RegionDefinition.HardStatic {
 
   @Override
   public boolean contains(Vector point) {
-    return bounds.contains(point) && positions.contains(point.toBlockVector());
+    return bounds.contains(point) && blockVectors.contains(point.toBlockVector());
   }
 
   /**
@@ -63,7 +62,7 @@ public class FiniteBlockRegion implements RegionDefinition.HardStatic {
    * position}. Callers must pass an encoding of real world coordinates.
    */
   public boolean containsPos(long encodedPos) {
-    return positions.contains(encodedPos);
+    return blockVectors.contains(encodedPos);
   }
 
   @Override
@@ -83,7 +82,7 @@ public class FiniteBlockRegion implements RegionDefinition.HardStatic {
 
   @Override
   public Vector getRandom(Random random) {
-    BlockVector randomBlock = this.positions.chooseRandom(random);
+    BlockVector randomBlock = this.blockVectors.chooseRandom(random);
     // Calling set avoids allocating a new vector
     randomBlock.setX(randomBlock.getX() + random.nextDouble());
     randomBlock.setY(randomBlock.getY() + random.nextDouble());
@@ -91,24 +90,35 @@ public class FiniteBlockRegion implements RegionDefinition.HardStatic {
     return randomBlock;
   }
 
+  // The blocks were already collected from a world, so all of these are the same
+
   @Override
-  public Iterator<BlockVector> getBlockVectorIterator(int minY, int maxY) {
-    if (bounds.min.getY() >= minY && bounds.max.getY() <= maxY) return positions.iterator();
-    return Iterators.filter(
-        positions.iterator(), pos -> pos.getBlockY() >= minY && pos.getBlockY() < maxY);
+  public Iterator<BlockVector> getBlockVectorIterator() {
+    return blockVectors.iterator();
   }
 
-  public Iterable<BlockVector> getPositions() {
-    return positions;
+  @Override
+  public Iterator<BlockVector> getBlockVectorIterator(World world) {
+    return blockVectors.iterator();
+  }
+
+  @Override
+  public Iterable<BlockVector> getBlockVectors() {
+    return blockVectors;
+  }
+
+  @Override
+  public Iterable<BlockVector> getBlockVectors(World world) {
+    return blockVectors;
   }
 
   public int getBlockVolume() {
-    return positions.size();
+    return blockVectors.size();
   }
 
   @Override
   public String toString() {
-    return "FiniteBlockRegion{blocks=[" + Joiner.on(',').join(this.positions) + "]}";
+    return "FiniteBlockRegion{blocks=[" + Joiner.on(',').join(this.blockVectors) + "]}";
   }
 
   public static FiniteBlockRegion fromWorld(

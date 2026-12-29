@@ -134,8 +134,8 @@ public class XMLRegionReference extends XMLFeatureReference<RegionDefinition>
   }
 
   @Override
-  public Iterator<BlockVector> getBlockVectorIterator(int minY, int maxY) {
-    return getStatic().getBlockVectorIterator(minY, maxY);
+  public Iterator<BlockVector> getBlockVectorIterator(World world) {
+    return get().getBlockVectorIterator(world);
   }
 
   @Override

@@ -56,14 +56,27 @@ public interface Region extends TypedFilter<LocationQuery> {
     }
 
     /**
-     * Iterate over all the blocks inside this region that are within the given height limits.
+     * Iterate over all the blocks inside this region, assuming the world of the current match.
      *
-     * @param minY the lowest block height to include
-     * @param maxY the highest block height, exclusive
      * @throws UnsupportedOperationException if the region's blocks are not enumerable
+     * @deprecated Use {@link #getBlockVectorIterator(World)}, as the blocks depend on the world
      */
-    default Iterator<BlockVector> getBlockVectorIterator(int minY, int maxY) {
-      return Iterators.filter(this.getBounds().getBlockIterator(minY, maxY), this::contains);
+    @Deprecated
+    default Iterator<BlockVector> getBlockVectorIterator() {
+      Match match = Iterators.getNext(PGM.get().getMatchManager().getMatches(), null);
+      if (match == null)
+        throw new IllegalStateException("No match to get the region's blocks from");
+      return getBlockVectorIterator(match.getWorld());
+    }
+
+    /**
+     * Get all the blocks inside this region, assuming the world of the current match.
+     *
+     * @deprecated Use {@link #getBlockVectors(World)}, as the blocks depend on the world
+     */
+    @Deprecated
+    default Iterable<BlockVector> getBlockVectors() {
+      return this::getBlockVectorIterator;
     }
 
     @Override
@@ -178,9 +191,24 @@ public interface Region extends TypedFilter<LocationQuery> {
     return contains(query);
   }
 
+  /**
+   * Iterate over all the blocks inside this region that are within the world's height limits.
+   *
+   * @throws UnsupportedOperationException if the region's blocks are not enumerable
+   */
   default Iterator<BlockVector> getBlockVectorIterator(World world) {
-    return getStatic(world)
-        .getBlockVectorIterator(NMS_HACKS.getMinWorldHeight(world), world.getMaxHeight());
+    Static region = getStatic(world);
+    if (region != this) return region.getBlockVectorIterator(world);
+    return Iterators.filter(
+        region
+            .getBounds()
+            .getBlockIterator(NMS_HACKS.getMinWorldHeight(world), world.getMaxHeight()),
+        region::contains);
+  }
+
+  /** Get all the blocks inside this region that are within the world's height limits. */
+  default Iterable<BlockVector> getBlockVectors(World world) {
+    return () -> getBlockVectorIterator(world);
   }
 
   default Iterable<Block> getBlocks(World world) {
