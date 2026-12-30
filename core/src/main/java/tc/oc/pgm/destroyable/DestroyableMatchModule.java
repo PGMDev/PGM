@@ -3,6 +3,8 @@ package tc.oc.pgm.destroyable;
 import static net.kyori.adventure.text.Component.translatable;
 
 import java.util.Collection;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.entity.minecart.ExplosiveMinecart;
@@ -10,10 +12,14 @@ import org.bukkit.event.Event;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockDamageEvent;
+import org.bukkit.event.block.BlockFromToEvent;
 import org.bukkit.event.block.BlockPistonExtendEvent;
 import org.bukkit.event.block.BlockPistonRetractEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.event.BlockTransformEvent;
@@ -27,6 +33,7 @@ import tc.oc.pgm.events.ParticipantBlockTransformEvent;
 import tc.oc.pgm.goals.GoalFormatter;
 import tc.oc.pgm.goals.ShowOption;
 import tc.oc.pgm.modes.ObjectiveModeChangeEvent;
+import tc.oc.pgm.util.MatchPlayers;
 import tc.oc.pgm.util.block.BlockVectors;
 import tc.oc.pgm.util.material.MaterialData;
 
@@ -49,6 +56,24 @@ public class DestroyableMatchModule implements MatchModule, Listener {
   @Override
   public void disable() {
     this.lastAffectingCause = null;
+  }
+
+  private boolean matchesActiveDestroyable(
+      Destroyable destroyable, long pos, MaterialData material) {
+    return !destroyable.isDestroyed()
+        && destroyable.getBlockRegion().containsPos(pos)
+        && destroyable.hasMaterial(material);
+  }
+
+  private boolean isActiveDestroyable(Block block) {
+    long pos = BlockVectors.encodePos(block);
+    MaterialData material = MaterialData.block(block.getState());
+    for (Destroyable destroyable : this.destroyables) {
+      if (matchesActiveDestroyable(destroyable, pos, material)) {
+        return true;
+      }
+    }
+    return false;
   }
 
   /**
@@ -125,9 +150,7 @@ public class DestroyableMatchModule implements MatchModule, Listener {
 
     for (Destroyable destroyable : this.destroyables) {
       if (player.getParty() == destroyable.getOwner()
-          && !destroyable.isDestroyed()
-          && destroyable.getBlockRegion().containsPos(pos)
-          && destroyable.hasMaterial(material)) {
+          && matchesActiveDestroyable(destroyable, pos, material)) {
 
         event.setCancelled(true);
         player.sendWarning(translatable("objective.damageOwn", destroyable.getComponentName()));
@@ -163,6 +186,50 @@ public class DestroyableMatchModule implements MatchModule, Listener {
           this.match.callEvent(new DestroyableHealthChangeEvent(this.match, destroyable, null));
         }
       }
+    }
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+  public void onDragonEggTeleport(BlockFromToEvent event) {
+    if (this.match.getWorld() != event.getBlock().getWorld()) return;
+
+    if (event.getBlock().getType() == Material.DRAGON_EGG
+        && isActiveDestroyable(event.getBlock())) {
+      event.setCancelled(true);
+    }
+  }
+
+  @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+  public void onDragonEggInteract(PlayerInteractEvent event) {
+    Action action = event.getAction();
+    if (action != Action.LEFT_CLICK_BLOCK && action != Action.RIGHT_CLICK_BLOCK) return;
+
+    Block block = event.getClickedBlock();
+    if (block == null
+        || this.match.getWorld() != block.getWorld()
+        || block.getType() != Material.DRAGON_EGG
+        || !isActiveDestroyable(block)) {
+      return;
+    }
+
+    // allow placing blocks around the dragon egg using shift+rclick with block in hand
+    if (action == Action.RIGHT_CLICK_BLOCK
+        && event.getPlayer().isSneaking()
+        && event.getItem() != null
+        && event.getItem().getType().isBlock()) {
+      return;
+    }
+
+    event.setCancelled(true);
+
+    MatchPlayer player = this.match.getPlayer(event.getPlayer());
+    if (!MatchPlayers.canInteract(player)) return;
+
+    BlockBreakEvent breakEvent = new BlockBreakEvent(block, event.getPlayer());
+    Bukkit.getPluginManager().callEvent(breakEvent);
+
+    if (!breakEvent.isCancelled()) {
+      block.setType(Material.AIR);
     }
   }
 }
