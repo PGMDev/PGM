@@ -1,7 +1,5 @@
 package tc.oc.pgm.structure;
 
-import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
-
 import org.bukkit.Material;
 import org.bukkit.util.BlockVector;
 import tc.oc.pgm.api.feature.Feature;
@@ -41,10 +39,7 @@ public class Structure implements Feature<StructureDefinition> {
     }
 
     // The region may extend below the world, where there are no blocks to save
-    this.origin = region
-        .getBounds()
-        .getBlockMin(
-            NMS_HACKS.getMinWorldHeight(match.getWorld()), match.getWorld().getMaxHeight());
+    this.origin = region.getBounds().getBlockMin(match.getWorld());
 
     snapshot.saveRegion(region);
     if (definition.clearSource()) snapshot.removeBlocks(region, new BlockVector(), false);

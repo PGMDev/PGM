@@ -1,7 +1,5 @@
 package tc.oc.pgm.regions;
 
-import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
-
 import com.google.common.collect.Iterators;
 import java.util.Iterator;
 import java.util.function.Function;
@@ -63,7 +61,6 @@ public class Union extends CompositeRegion {
 
   @Override
   public Iterator<BlockVector> getBlockVectorIterator(World world) {
-    if (!isStatic()) return super.getBlockVectorIterator(world);
     if (iteratorFactory == null) iteratorFactory = createIteratorFactory(world);
     return iteratorFactory.apply(world);
   }
@@ -83,21 +80,22 @@ public class Union extends CompositeRegion {
    * @return A factory for iterators over the region
    */
   private Function<World, Iterator<BlockVector>> createIteratorFactory(World world) {
-    int minY = NMS_HACKS.getMinWorldHeight(world), maxY = world.getMaxHeight();
+    // Resolve first, so the static union can pick its own strategy
+    if (!isStatic()) return w -> getStatic(w).getBlockVectorIterator(w);
 
     // Checking all children are disjoint is O(n²), assume overlap and skip the check if too many.
     boolean disjoint = regions.length < 100;
     long childrenVolume = 0;
     for (int i = 0; i < regions.length; i++) {
       var bounds = regions[i].getBounds();
-      childrenVolume += bounds.getBlockVolume(minY, maxY);
+      childrenVolume += bounds.getBlockVolume(world);
       for (int j = i + 1; disjoint && j < regions.length; j++) {
         if (!Bounds.disjoint(bounds, regions[j].getBounds())) disjoint = false;
       }
     }
 
     if (disjoint) return this::childScan;
-    if (getBounds().getBlockVolume(minY, maxY) < childrenVolume * 5) return this::fullScan;
+    if (getBounds().getBlockVolume(world) < childrenVolume * 5) return this::fullScan;
 
     final int sumVolume = (int) childrenVolume;
     return w -> {

@@ -1,7 +1,10 @@
 package tc.oc.pgm.regions;
 
+import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
+
 import java.util.Iterator;
 import java.util.Random;
+import org.bukkit.World;
 import org.bukkit.util.BlockVector;
 import org.bukkit.util.Vector;
 import tc.oc.pgm.util.block.CuboidBlockIterator;
@@ -178,10 +181,11 @@ public class Bounds {
     return Math.ceil(value - 0.5d);
   }
 
-  public BlockVector getBlockMin(int minY, int maxY) {
+  public BlockVector getBlockMin(World world) {
     return new BlockVector(
         roundDown(min.getX()) + 0.5d,
-        Math.clamp(roundDown(min.getY()), minY, maxY) + 0.5d,
+        Math.clamp(roundDown(min.getY()), NMS_HACKS.getMinWorldHeight(world), world.getMaxHeight())
+            + 0.5d,
         roundDown(min.getZ()) + 0.5d);
   }
 
@@ -192,30 +196,29 @@ public class Bounds {
         Math.round(max.getZ()) - 0.5d);
   }
 
-  public BlockVector getBlockMaxOutside(int minY, int maxY) {
+  public BlockVector getBlockMaxOutside(World world) {
     return new BlockVector(
         Math.round(max.getX()) + 0.5d,
-        Math.clamp(Math.round(max.getY()), minY, maxY) + 0.5d,
+        Math.clamp(Math.round(max.getY()), NMS_HACKS.getMinWorldHeight(world), world.getMaxHeight())
+            + 0.5d,
         Math.round(max.getZ()) + 0.5d);
   }
 
-  public BlockVector getBlockSize(int minY, int maxY) {
-    return this.getBlockMaxOutside(minY, maxY)
-        .subtract(this.getBlockMin(minY, maxY))
-        .toBlockVector();
+  public BlockVector getBlockSize(World world) {
+    return this.getBlockMaxOutside(world).subtract(this.getBlockMin(world)).toBlockVector();
   }
 
-  public int getBlockVolume(int minY, int maxY) {
-    BlockVector size = this.getBlockSize(minY, maxY);
+  public int getBlockVolume(World world) {
+    BlockVector size = this.getBlockSize(world);
     return (int) (size.getX() * size.getY() * size.getZ());
   }
 
   /** Iterate over all the block locations within these bounds, in Z-major order. */
-  public Iterator<BlockVector> getBlockIterator(int minY, int maxY) {
+  public Iterator<BlockVector> getBlockIterator(World world) {
     if (!this.isBlockFinite()) {
       throw new UnsupportedOperationException("Cannot get all blocks from an infinite region");
     }
-    return new CuboidBlockIterator(getBlockMin(minY, maxY), getBlockMaxOutside(minY, maxY));
+    return new CuboidBlockIterator(getBlockMin(world), getBlockMaxOutside(world));
   }
 
   @Override

@@ -1,7 +1,5 @@
 package tc.oc.pgm.api.region;
 
-import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
-
 import com.google.common.collect.Iterators;
 import java.util.Collection;
 import java.util.Collections;
@@ -67,6 +65,12 @@ public interface Region extends TypedFilter<LocationQuery> {
       if (match == null)
         throw new IllegalStateException("No match to get the region's blocks from");
       return getBlockVectorIterator(match.getWorld());
+    }
+
+    @Override
+    default Iterator<BlockVector> getBlockVectorIterator(World world) {
+      Static region = getStatic(world);
+      return Iterators.filter(region.getBounds().getBlockIterator(world), region::contains);
     }
 
     /** @deprecated use {@link #getBlockVectors(World)} */
@@ -193,13 +197,7 @@ public interface Region extends TypedFilter<LocationQuery> {
    * @throws UnsupportedOperationException if the region's blocks are not enumerable
    */
   default Iterator<BlockVector> getBlockVectorIterator(World world) {
-    Static region = getStatic(world);
-    if (region != this) return region.getBlockVectorIterator(world);
-    return Iterators.filter(
-        region
-            .getBounds()
-            .getBlockIterator(NMS_HACKS.getMinWorldHeight(world), world.getMaxHeight()),
-        region::contains);
+    return getStatic(world).getBlockVectorIterator(world);
   }
 
   default Iterable<BlockVector> getBlockVectors(World world) {
