@@ -7,6 +7,7 @@ import java.util.Random;
 import org.bukkit.World;
 import org.bukkit.util.BlockVector;
 import org.bukkit.util.Vector;
+import org.jetbrains.annotations.Nullable;
 import tc.oc.pgm.util.block.CuboidBlockIterator;
 
 @SuppressWarnings("ClassCanBeRecord")
@@ -181,36 +182,115 @@ public class Bounds {
     return Math.ceil(value - 0.5d);
   }
 
-  public BlockVector getBlockMin(World world) {
+  private static double clampY(double value, World world, int minOffset) {
+    if (world == null) return value;
+    return Math.clamp(
+        value, NMS_HACKS.getMinWorldHeight(world) + minOffset, world.getMaxHeight() - 1);
+  }
+
+  /**
+   * @deprecated Use {@link #getBlockMin(World)}. World=null means no Y clamping will be performed.
+   */
+  @Deprecated(forRemoval = true)
+  public BlockVector getBlockMin() {
+    return getBlockMin(null);
+  }
+
+  public BlockVector getBlockMin(@Nullable World world) {
     return new BlockVector(
         roundDown(min.getX()) + 0.5d,
-        Math.clamp(roundDown(min.getY()), NMS_HACKS.getMinWorldHeight(world), world.getMaxHeight())
-            + 0.5d,
+        clampY(roundDown(min.getY()), world, 0) + 0.5d,
         roundDown(min.getZ()) + 0.5d);
   }
 
+  /**
+   * @deprecated Use {@link #getBlockMaxInside(World)}. World=null means no Y clamping will be
+   *     performed.
+   */
+  @Deprecated(forRemoval = true)
   public BlockVector getBlockMaxInside() {
+    return getBlockMaxInside(null);
+  }
+
+  public BlockVector getBlockMaxInside(@Nullable World world) {
     return new BlockVector(
         Math.round(max.getX()) - 0.5d,
-        Math.round(max.getY()) - 0.5d,
+        clampY(Math.round(max.getY()), world, 1) - 0.5d,
         Math.round(max.getZ()) - 0.5d);
   }
 
-  public BlockVector getBlockMaxOutside(World world) {
+  /**
+   * @deprecated Use {@link #getBlockMaxOutside(World)}. World=null means no Y clamping will be
+   *     performed.
+   */
+  @Deprecated(forRemoval = true)
+  public BlockVector getBlockMaxOutside() {
+    return getBlockMaxOutside(null);
+  }
+
+  public BlockVector getBlockMaxOutside(@Nullable World world) {
     return new BlockVector(
         Math.round(max.getX()) + 0.5d,
-        Math.clamp(Math.round(max.getY()), NMS_HACKS.getMinWorldHeight(world), world.getMaxHeight())
-            + 0.5d,
+        clampY(Math.round(max.getY()), world, 0) + 0.5d,
         Math.round(max.getZ()) + 0.5d);
   }
 
-  public BlockVector getBlockSize(World world) {
+  @Deprecated(forRemoval = true)
+  public boolean containsBlock(BlockVector v) {
+    BlockVector min = this.getBlockMin();
+    BlockVector max = this.getBlockMaxInside();
+    return min.getBlockX() <= v.getBlockX()
+        && v.getBlockX() <= max.getBlockX()
+        && min.getBlockY() <= v.getBlockY()
+        && v.getBlockY() <= max.getBlockY()
+        && min.getBlockZ() <= v.getBlockZ()
+        && v.getBlockZ() <= max.getBlockZ();
+  }
+
+  /**
+   * @deprecated Use {@link #getBlockVolume(World)}. World=null means no Y clamping will be
+   *     performed.
+   */
+  @Deprecated(forRemoval = true)
+  public BlockVector getBlockSize() {
+    return getBlockSize(null);
+  }
+
+  public BlockVector getBlockSize(@Nullable World world) {
     return this.getBlockMaxOutside(world).subtract(this.getBlockMin(world)).toBlockVector();
   }
 
-  public int getBlockVolume(World world) {
+  /**
+   * @deprecated Use {@link #getBlockVolume(World)}. World=null means no Y clamping will be
+   *     performed.
+   */
+  @Deprecated(forRemoval = true)
+  public int getBlockVolume() {
+    return getBlockVolume(null);
+  }
+
+  public int getBlockVolume(@Nullable World world) {
     BlockVector size = this.getBlockSize(world);
     return (int) (size.getX() * size.getY() * size.getZ());
+  }
+
+  @Deprecated(forRemoval = true)
+  public BlockVector getRandomBlock(Random random) {
+    BlockVector min = this.getBlockMin();
+    BlockVector size = this.getBlockSize();
+    return new BlockVector(
+        min.getX() + random.nextInt(size.getBlockX()),
+        min.getY() + random.nextInt(size.getBlockY()),
+        min.getZ() + random.nextInt(size.getBlockZ()));
+  }
+
+  /**
+   * @deprecated Use {@link #getBlockIterator(World)}. World=null means no Y clamping will be
+   *     performed.
+   */
+  @Deprecated(forRemoval = true)
+  public Iterator<BlockVector> getBlockIterator() {
+    return this.getBlockIterator(null);
   }
 
   /** Iterate over all the block locations within these bounds, in Z-major order. */

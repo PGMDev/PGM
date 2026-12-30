@@ -105,7 +105,7 @@ public class Flag extends TouchableGoal<FlagDefinition> implements Listener {
     for (PointProvider point : definition.getDefaultPost().getFallback().getReturnPoints()) {
       if (point.getRegion() instanceof PointRegion r) {
         // Do not require PointRegions to be at the exact center of the block.
-        // It might make sense to just override PointRegion.getBlockVectorIterator(World) to
+        // It might make sense to just override PointRegion.getBlockVectors(World) to
         // always do this, but it does technically violate the contract of that method.
         banner = toBanner(r.getPosition().toLocation(match.getWorld()).getBlock());
       } else {

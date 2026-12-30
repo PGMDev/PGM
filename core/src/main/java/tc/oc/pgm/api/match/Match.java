@@ -290,6 +290,13 @@ public interface Match
   Collection<MatchPlayer> getPlayers();
 
   /**
+   * Get how many {@link MatchPlayer}s are in the {@link Match}.
+   *
+   * @return The amount of {@link MatchPlayer}s on the match.
+   */
+  int getPlayerCount();
+
+  /**
    * Get all the observing {@link MatchPlayer}s in the {@link Match}.
    *
    * @return All the observers.

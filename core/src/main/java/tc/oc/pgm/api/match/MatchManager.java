@@ -1,6 +1,5 @@
 package tc.oc.pgm.api.match;
 
-import com.google.common.collect.Iterators;
 import java.util.Iterator;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
@@ -38,6 +37,15 @@ public interface MatchManager extends MatchPlayerResolver {
   Iterator<Match> getMatches();
 
   /**
+   * @return The most likely currently running main match on the server.
+   * @deprecated Use {@link #getMatch(World)} or {@link #getMatch(Entity)} when possible. Anything
+   *     using this method is a roadblock to concurrent PGM matches on the same server.
+   */
+  @Deprecated
+  @Nullable
+  Match getMainMatch();
+
+  /**
    * Get the {@link Match} for the specified {@link Entity}.
    *
    * @param entity The {@link Entity} to lookup.
@@ -52,7 +60,7 @@ public interface MatchManager extends MatchPlayerResolver {
   /**
    * Get the {@link Match} for the specified {@link CommandSender}.
    *
-   * <p>If the {@link CommandSender} is a {@link ConsoleCommandSender}, then the first {@link Match}
+   * <p>If the {@link CommandSender} is a {@link ConsoleCommandSender}, then the main {@link Match}
    * is returned.
    *
    * @param sender The {@link CommandSender} to lookup.
@@ -61,7 +69,7 @@ public interface MatchManager extends MatchPlayerResolver {
   @Nullable
   default Match getMatch(@Nullable CommandSender sender) {
     if (sender instanceof Entity) return getMatch((Entity) sender);
-    if (sender instanceof ConsoleCommandSender) return Iterators.getNext(getMatches(), null);
+    if (sender instanceof ConsoleCommandSender) return getMainMatch();
     return null;
   }
 }

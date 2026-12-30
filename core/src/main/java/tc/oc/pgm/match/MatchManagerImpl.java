@@ -6,6 +6,7 @@ import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
 import com.google.common.collect.Iterators;
 import com.google.common.collect.Range;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.LinkedHashMap;
@@ -126,6 +127,13 @@ public class MatchManagerImpl implements MatchManager, Listener {
   @Override
   public Iterator<Match> getMatches() {
     return Iterators.unmodifiableIterator(matchById.values().iterator());
+  }
+
+  @Override
+  public Match getMainMatch() {
+    return matchById.values().stream()
+        .max(Comparator.comparingInt(Match::getPlayerCount).thenComparing(Match::getId))
+        .orElse(null);
   }
 
   @Override

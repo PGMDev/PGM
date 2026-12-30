@@ -59,22 +59,16 @@ public interface Region extends TypedFilter<LocationQuery> {
      * @throws UnsupportedOperationException if the region's blocks are not enumerable
      * @deprecated use {@link #getBlockVectorIterator(World)}
      */
-    @Deprecated
+    @Deprecated(forRemoval = true)
     default Iterator<BlockVector> getBlockVectorIterator() {
-      Match match = Iterators.getNext(PGM.get().getMatchManager().getMatches(), null);
+      Match match = PGM.get().getMatchManager().getMainMatch();
       if (match == null)
         throw new IllegalStateException("No match to get the region's blocks from");
       return getBlockVectorIterator(match.getWorld());
     }
 
-    @Override
-    default Iterator<BlockVector> getBlockVectorIterator(World world) {
-      Static region = getStatic(world);
-      return Iterators.filter(region.getBounds().getBlockIterator(world), region::contains);
-    }
-
     /** @deprecated use {@link #getBlockVectors(World)} */
-    @Deprecated
+    @Deprecated(forRemoval = true)
     default Iterable<BlockVector> getBlockVectors() {
       return this::getBlockVectorIterator;
     }
@@ -197,7 +191,8 @@ public interface Region extends TypedFilter<LocationQuery> {
    * @throws UnsupportedOperationException if the region's blocks are not enumerable
    */
   default Iterator<BlockVector> getBlockVectorIterator(World world) {
-    return getStatic(world).getBlockVectorIterator(world);
+    Static region = getStatic(world);
+    return Iterators.filter(region.getBounds().getBlockIterator(world), region::contains);
   }
 
   default Iterable<BlockVector> getBlockVectors(World world) {
@@ -217,8 +212,8 @@ public interface Region extends TypedFilter<LocationQuery> {
           "Cannot enumerate chunks in unbounded region type " + getClass().getSimpleName());
     }
 
-    final ChunkVector min = ChunkVector.ofBlock(bounds.getMin()),
-        max = ChunkVector.ofBlock(bounds.getBlockMaxInside());
+    final ChunkVector min = ChunkVector.ofBlock(bounds.getBlockMin(null));
+    final ChunkVector max = ChunkVector.ofBlock(bounds.getBlockMaxInside(null));
 
     int minX = min.getChunkX(), maxX = max.getChunkX();
     int minZ = min.getChunkZ(), maxZ = max.getChunkZ();

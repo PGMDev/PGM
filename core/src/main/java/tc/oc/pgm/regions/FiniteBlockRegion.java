@@ -29,17 +29,17 @@ import tc.oc.pgm.util.material.MaterialMatcher;
  * all.
  */
 public class FiniteBlockRegion implements RegionDefinition.HardStatic {
-  private final BlockVectorSet blockVectors;
+  private final BlockVectorSet positions;
   private final Bounds bounds;
 
   private FiniteBlockRegion(Collection<BlockVector> blocks) {
-    this.blockVectors = BlockVectorSet.of(blocks);
+    this.positions = BlockVectorSet.of(blocks);
 
     // calculate AABB
     Vector min = new Vector(Double.MAX_VALUE, Double.MAX_VALUE, Double.MAX_VALUE);
     Vector max = new Vector(-Double.MAX_VALUE, -Double.MAX_VALUE, -Double.MAX_VALUE);
 
-    for (BlockVector pos : this.blockVectors) {
+    for (BlockVector pos : this.positions) {
       min.setX(Math.min(min.getX(), pos.getBlockX()));
       min.setY(Math.min(min.getY(), pos.getBlockY()));
       min.setZ(Math.min(min.getZ(), pos.getBlockZ()));
@@ -54,7 +54,7 @@ public class FiniteBlockRegion implements RegionDefinition.HardStatic {
 
   @Override
   public boolean contains(Vector point) {
-    return bounds.contains(point) && blockVectors.contains(point.toBlockVector());
+    return bounds.contains(point) && positions.contains(point.toBlockVector());
   }
 
   /**
@@ -62,7 +62,7 @@ public class FiniteBlockRegion implements RegionDefinition.HardStatic {
    * position}. Callers must pass an encoding of real world coordinates.
    */
   public boolean containsPos(long encodedPos) {
-    return blockVectors.contains(encodedPos);
+    return positions.contains(encodedPos);
   }
 
   @Override
@@ -82,7 +82,7 @@ public class FiniteBlockRegion implements RegionDefinition.HardStatic {
 
   @Override
   public Vector getRandom(Random random) {
-    BlockVector randomBlock = this.blockVectors.chooseRandom(random);
+    BlockVector randomBlock = this.positions.chooseRandom(random);
     // Calling set avoids allocating a new vector
     randomBlock.setX(randomBlock.getX() + random.nextDouble());
     randomBlock.setY(randomBlock.getY() + random.nextDouble());
@@ -91,32 +91,34 @@ public class FiniteBlockRegion implements RegionDefinition.HardStatic {
   }
 
   @Override
+  @SuppressWarnings("removal")
   public Iterator<BlockVector> getBlockVectorIterator() {
-    return blockVectors.iterator();
+    return positions.iterator();
   }
 
   @Override
   public Iterator<BlockVector> getBlockVectorIterator(World world) {
-    return blockVectors.iterator();
+    return positions.iterator();
   }
 
   @Override
+  @SuppressWarnings("removal")
   public Iterable<BlockVector> getBlockVectors() {
-    return blockVectors;
+    return positions;
   }
 
   @Override
   public Iterable<BlockVector> getBlockVectors(World world) {
-    return blockVectors;
+    return positions;
   }
 
   public int getBlockVolume() {
-    return blockVectors.size();
+    return positions.size();
   }
 
   @Override
   public String toString() {
-    return "FiniteBlockRegion{blocks=[" + Joiner.on(',').join(this.blockVectors) + "]}";
+    return "FiniteBlockRegion{blocks=[" + Joiner.on(',').join(this.positions) + "]}";
   }
 
   public static FiniteBlockRegion fromWorld(
