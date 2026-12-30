@@ -37,8 +37,6 @@ public interface MiscUtils {
     return new EventException(cause);
   }
 
-  void createExplosion(Entity source, float power, boolean fire, boolean destroy);
-
   PlayerDeathEvent createDeathEvent(
       Player player, EntityDamageEvent.DamageCause dmg, List<ItemStack> drops, String msg);
 
@@ -51,11 +49,17 @@ public interface MiscUtils {
 
   double getArrowDamage(Arrow arrow);
 
+  int getArrowKnockback(Arrow arrow);
+
+  boolean isArrow(Class<? extends Entity> entityClass);
+
   int getWorldDataVersion(Path levelDat);
 
   List<File> getWorldDirectories();
 
   Key getSoundKey(String name);
+
+  boolean isKnownSound(Key key);
 
   default void initScoreboardTeam(Team team, NamedTextColor color) {}
 

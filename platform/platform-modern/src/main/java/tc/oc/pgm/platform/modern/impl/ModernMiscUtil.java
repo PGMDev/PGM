@@ -30,6 +30,7 @@ import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.ThrownPotion;
+import org.bukkit.entity.Trident;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventException;
 import org.bukkit.event.entity.EntityChangeBlockEvent;
@@ -52,11 +53,6 @@ public class ModernMiscUtil implements MiscUtils {
   @Override
   public EventException createEventException(Throwable cause, Event event) {
     return new EventException(cause);
-  }
-
-  @Override
-  public void createExplosion(Entity source, float power, boolean fire, boolean destroy) {
-    source.getWorld().createExplosion(source, source.getLocation(), power, fire, destroy);
   }
 
   @Override
@@ -87,6 +83,20 @@ public class ModernMiscUtil implements MiscUtils {
   @Override
   public double getArrowDamage(Arrow arrow) {
     return arrow.getDamage();
+  }
+
+  @Override
+  public int getArrowKnockback(Arrow arrow) {
+    // Knockback is a function of the firing weapon, the arrow itself always reports 0
+    ItemStack weapon = arrow.getWeapon();
+    return weapon == null ? 0 : weapon.getEnchantmentLevel(Enchantment.PUNCH);
+  }
+
+  @Override
+  public boolean isArrow(Class<? extends Entity> entityClass) {
+    // Spectral arrows aren't Arrows on modern, while tridents are thrown rather than fired
+    return AbstractArrow.class.isAssignableFrom(entityClass)
+        && !Trident.class.isAssignableFrom(entityClass);
   }
 
   @Override
@@ -121,6 +131,11 @@ public class ModernMiscUtil implements MiscUtils {
     } catch (IllegalAccessException | NoSuchFieldException e) {
       throw new RuntimeException(e);
     }
+  }
+
+  @Override
+  public boolean isKnownSound(Key key) {
+    return Registry.SOUND_EVENT.get(key) != null;
   }
 
   @Override

@@ -13,6 +13,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.potion.PotionEffect;
 import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.match.Match;
@@ -24,10 +25,12 @@ import tc.oc.pgm.api.tracker.info.DamageInfo;
 import tc.oc.pgm.events.ListenerScope;
 import tc.oc.pgm.kits.ApplyKitEvent;
 import tc.oc.pgm.kits.HealthKit;
+import tc.oc.pgm.shield.ShieldMatchModule;
 import tc.oc.pgm.spawns.events.ParticipantDespawnEvent;
 import tc.oc.pgm.tracker.TrackerMatchModule;
 import tc.oc.pgm.util.bukkit.PotionEffects;
 import tc.oc.pgm.util.event.entity.PotionEffectAddEvent;
+import tc.oc.pgm.util.platform.Platform;
 
 @ListenerScope(MatchScope.RUNNING)
 public class DamageHistoryMatchModule implements MatchModule, Listener {
@@ -100,15 +103,28 @@ public class DamageHistoryMatchModule implements MatchModule, Listener {
     damageHistory.removeDamage(victim, Math.min(maxHealing, event.getAmount()));
   }
 
-  @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+  // Must run before ShieldMatchModule, which may change the player's absorption
+  @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
   public void onPotionEffectAdd(final PotionEffectAddEvent event) {
     if (!event.getEffect().getType().equals(PotionEffects.ABSORPTION)) return;
 
     MatchPlayer victim = getVictim(event.getEntity());
     if (victim == null) return;
 
-    double currentHearts = PLAYER_UTILS.getAbsorption(event.getEntity());
-    double newHearts = (event.getEffect().getAmplifier() + 1) * 4;
+    // Effects stacking on a shield add all of their absorption, otherwise only up to their amount
+    ShieldMatchModule shields = match.getModule(ShieldMatchModule.class);
+    boolean stacking = shields != null && shields.isStackingOnShield(event);
+    double currentHearts = stacking ? 0 : PLAYER_UTILS.getAbsorption(event.getEntity());
+    int amplifier = event.getEffect().getAmplifier();
+    // Weaker effects refill the active one, except for modern players without a shield
+    if (!Platform.isModern() || (shields != null && shields.hasShield(event.getEntity()))) {
+      for (PotionEffect active : victim.getBukkit().getActivePotionEffects()) {
+        if (active.getType().equals(PotionEffects.ABSORPTION)) {
+          amplifier = Math.max(amplifier, active.getAmplifier());
+        }
+      }
+    }
+    double newHearts = (amplifier + 1) * 4;
 
     damageHistory.removeDamage(victim, Math.max(0, newHearts - currentHearts));
   }

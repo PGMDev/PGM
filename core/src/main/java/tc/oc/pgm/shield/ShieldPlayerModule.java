@@ -13,6 +13,7 @@ import tc.oc.pgm.util.ClassLogger;
 import tc.oc.pgm.util.TimeUtils;
 import tc.oc.pgm.util.bukkit.PotionEffects;
 import tc.oc.pgm.util.bukkit.Sounds;
+import tc.oc.pgm.util.event.entity.PotionEffectAddEvent;
 import tc.oc.pgm.util.event.entity.PotionEffectRemoveEvent;
 
 public class ShieldPlayerModule implements Tickable {
@@ -50,11 +51,13 @@ public class ShieldPlayerModule implements Tickable {
   }
 
   public void apply() {
+    PLAYER_UTILS.setAbsorptionCap(bukkit, parameters.maxHealth);
     addAbsorption(shieldHealth);
   }
 
   public void remove() {
     addAbsorption(-shieldHealth);
+    PLAYER_UTILS.setAbsorptionCap(bukkit, 0);
   }
 
   /**
@@ -107,23 +110,33 @@ public class ShieldPlayerModule implements Tickable {
     }
   }
 
+  /**
+   * If the effect being added is a new absorption effect, which should go on top of the shield.
+   * Changing an already active effect doesn't add any more absorption.
+   */
+  boolean isStacking(PotionEffectAddEvent event) {
+    return PotionEffects.ABSORPTION.equals(event.getEffect().getType())
+        && !bukkit.hasPotionEffect(PotionEffects.ABSORPTION);
+  }
+
+  void onEvent(PotionEffectAddEvent event) {
+    if (isStacking(event)) {
+      int amplifier = event.getEffect().getAmplifier();
+      PLAYER_UTILS.setAbsorptionAfterAddition(
+          bukkit, getAbsorption() + 4 * (1 + amplifier), amplifier);
+    }
+  }
+
   void onEvent(PotionEffectRemoveEvent event) {
-    // The NMS code assumes that a potion effect is the only way to get
-    // absorption hearts, so when the effect is removed, it simply removes
-    // the same amount of absorption that it added initially. If any of that
-    // eats into the shield, we refund the difference.
+    // Taking away the effect's absorption should not eat into the shield, nor restore lost hearts
     if (PotionEffects.ABSORPTION.equals(event.getEffect().getType())) {
-      double newAbsorption =
-          Math.max(0, getAbsorption() - 4 * (1 + event.getEffect().getAmplifier()));
-      if (newAbsorption < shieldHealth) {
-        logger.fine("Compensating for removal of absorption "
-            + event.getEffect().getAmplifier()
-            + " effect, which will reduce absorption hearts to "
-            + newAbsorption
-            + ", which is below shield health of "
-            + shieldHealth);
-        addAbsorption(shieldHealth - newAbsorption);
-      }
+      int amplifier = event.getEffect().getAmplifier();
+      double absorption = getAbsorption();
+      double remaining =
+          Math.max(Math.min(shieldHealth, absorption), absorption - 4 * (1 + amplifier));
+      logger.fine("Absorption " + amplifier + " effect removed: shield=" + shieldHealth
+          + " remaining=" + remaining);
+      PLAYER_UTILS.setAbsorptionAfterRemoval(bukkit, remaining, amplifier);
     }
   }
 }
