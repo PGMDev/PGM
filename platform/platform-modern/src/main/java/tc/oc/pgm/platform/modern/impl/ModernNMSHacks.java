@@ -7,6 +7,7 @@ import static tc.oc.pgm.util.platform.Supports.Variant.PAPER;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import com.google.common.collect.ImmutableList;
 import com.mojang.serialization.Dynamic;
+import io.papermc.paper.entity.EntitySerializationFlag;
 import io.papermc.paper.world.PaperWorldLoader;
 import io.papermc.paper.world.migration.WorldFolderMigration;
 import java.io.IOException;
@@ -14,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.logging.Level;
 import net.kyori.adventure.text.Component;
 import net.minecraft.core.Registry;
@@ -37,8 +39,10 @@ import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PrimaryLevelData;
 import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.phys.Vec3;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Nameable;
 import org.bukkit.NamespacedKey;
@@ -52,10 +56,15 @@ import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.craftbukkit.generator.CraftWorldInfo;
 import org.bukkit.craftbukkit.util.CraftMagicNumbers;
 import org.bukkit.craftbukkit.util.CraftNamespacedKey;
+import org.bukkit.entity.Chicken;
+import org.bukkit.entity.EnderCrystal;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TNTPrimed;
+import org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason;
 import org.bukkit.event.player.PlayerPickupArrowEvent;
 import org.bukkit.event.player.PlayerPickupItemEvent;
 import org.bukkit.generator.BiomeProvider;
@@ -65,6 +74,7 @@ import org.bukkit.inventory.DoubleChestInventory;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.meta.SkullMeta;
 import org.bukkit.plugin.Plugin;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.Vector;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -96,11 +106,60 @@ public class ModernNMSHacks implements NMSHacks {
   }
 
   @Override
+  @SuppressWarnings("deprecation")
+  public Function<Location, Entity> copyEntity(Entity entity) {
+    // Frozen entities are not persistent, so saving them has to be forced
+    byte[] saved = Bukkit.getUnsafe()
+        .serializeEntity(entity, EntitySerializationFlag.FORCE, EntitySerializationFlag.MISC);
+
+    return location -> {
+      Entity copy = Bukkit.getUnsafe().deserializeEntity(saved, location.getWorld());
+      copy.spawnAt(location, SpawnReason.CUSTOM);
+      return copy;
+    };
+  }
+
+  @Override
   public void freezeEntity(Entity entity) {
-    if (((CraftEntity) entity).getHandle() instanceof Mob mob) {
-      mob.setNoAi(true);
-      mob.setNoGravity(true);
+    entity.setGravity(false);
+    entity.setPersistent(false);
+    if (entity instanceof LivingEntity living) {
+      living.setRemoveWhenFarAway(false);
+      living.setCanPickupItems(false);
     }
+    if (entity instanceof Chicken chicken) chicken.setEggLayTime(Integer.MAX_VALUE);
+    if (entity instanceof TNTPrimed tnt) tnt.setFuseTicks(Integer.MAX_VALUE);
+
+    var handle = ((CraftEntity) entity).getHandle();
+    if (handle instanceof Mob mob) mob.setNoAi(true);
+  }
+
+  @Override
+  public void tickFrozenEntity(Entity entity, Location location) {
+    var handle = ((CraftEntity) entity).getHandle();
+    handle.setDeltaMovement(Vec3.ZERO);
+    handle.hurtMarked = false;
+    handle.fallDistance = 0;
+    handle.snapTo(
+        location.getX(), location.getY(), location.getZ(), location.getYaw(), location.getPitch());
+  }
+
+  @Override
+  public void setupPickup(Entity entity) {
+    if (entity instanceof EnderCrystal crystal) {
+      crystal.setShowingBottom(false);
+    }
+  }
+
+  @Override
+  public Vector getBoundingBoxCenter(Entity entity) {
+    return entity.getBoundingBox().getCenter();
+  }
+
+  @Override
+  public Vector getBoundingBoxSize(Entity entity) {
+    BoundingBox box = entity.getBoundingBox();
+    return new Vector(box.getWidthX(), box.getHeight(), box.getWidthZ());
   }
 
   @Override
