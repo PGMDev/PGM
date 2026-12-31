@@ -1,6 +1,6 @@
 package tc.oc.pgm;
 
-import static tc.oc.pgm.util.bukkit.MiscUtils.MISC_UTILS;
+import static tc.oc.pgm.util.world.WorldStorage.WORLD_STORAGE;
 
 import com.google.common.collect.Lists;
 import fr.minuskube.inv.InventoryManager;
@@ -210,13 +210,11 @@ public class PGMPlugin extends JavaPlugin implements PGM, Listener {
         config.getGroups().isEmpty() ? null : new ConfigDecorationProvider());
 
     // Sometimes match folders need to be cleaned up if the server previously crashed
-    for (File root : MISC_UTILS.getWorldDirectories()) {
+    for (File root : WORLD_STORAGE.getWorldDirectories()) {
       final File[] worldDirs = root.listFiles();
       if (worldDirs == null) continue;
       for (File dir : worldDirs) {
-        if (dir.isDirectory() && Match.isMatchWorld(dir.getName())) {
-          FileUtils.delete(dir);
-        }
+        if (dir.isDirectory() && Match.isMatchWorld(dir.getName())) FileUtils.delete(dir);
       }
     }
 
@@ -280,16 +278,36 @@ public class PGMPlugin extends JavaPlugin implements PGM, Listener {
 
   @Override
   public void onDisable() {
-    if (tablistResizerEnabled) {
-      TablistResizer.unregisterListener();
-      tablistResizerEnabled = false;
+    disableStep("tab manager", () -> {
+      if (matchTabManager != null) matchTabManager.disable();
+    });
+    disableStep("matches", () -> {
+      if (matchManager != null) matchManager.getMatches().forEachRemaining(Match::unload);
+    });
+    disableStep("tablist resizer", () -> {
+      if (tablistResizerEnabled) {
+        TablistResizer.unregisterListener();
+        tablistResizerEnabled = false;
+      }
+    });
+    disableStep("platform", Platform.MANIFEST::onDisable);
+    disableStep("executor", () -> {
+      if (executorService != null) executorService.shutdown();
+    });
+    disableStep("async executor", () -> {
+      if (asyncExecutorService != null) asyncExecutorService.shutdown();
+    });
+    disableStep("datastore", () -> {
+      if (datastore != null) datastore.close();
+    });
+  }
+
+  private void disableStep(String name, Runnable step) {
+    try {
+      step.run();
+    } catch (Throwable t) {
+      getLogger().log(Level.SEVERE, "Failed to disable " + name, t);
     }
-    Platform.MANIFEST.onDisable();
-    if (matchTabManager != null) matchTabManager.disable();
-    if (matchManager != null) matchManager.getMatches().forEachRemaining(Match::unload);
-    if (executorService != null) executorService.shutdown();
-    if (asyncExecutorService != null) asyncExecutorService.shutdown();
-    if (datastore != null) datastore.close();
   }
 
   @Override

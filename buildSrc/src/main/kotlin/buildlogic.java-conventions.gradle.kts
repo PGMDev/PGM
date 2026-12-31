@@ -33,11 +33,11 @@ repositories {
 
 dependencies {
     api("org.jdom:jdom2:2.0.6.1")
-    api("net.kyori:adventure-api:4.26.1")
-    api("net.kyori:adventure-text-serializer-plain:4.26.1")
-    // adventure-platform fork with ViaVersion and 1.21.11+ fixes
+    api("net.kyori:adventure-api:5.2.0")
+    api("net.kyori:adventure-text-serializer-plain:5.2.0")
+    // adventure-platform fork supporting Adventure 5.x
     // https://github.com/OvercastCommunity/adventure-platform
-    api("com.github.OvercastCommunity.adventure-platform:adventure-platform-bukkit:04de657e85")
+    api("com.github.OvercastCommunity.adventure-platform:adventure-platform-bukkit:6c0558b4ea")
     api("org.incendo:cloud-core:2.1.0")
     api("org.incendo:cloud-annotations:2.1.0")
     api("org.incendo:cloud-paper:2.0.1")
@@ -46,7 +46,7 @@ dependencies {
     api("fr.mrmicky:fastboard:2.2.2")
     // Latest SmartInvs commit
     api("com.github.MinusKube:SmartInvs:9c9dbbe") { isTransitive = false }
-    api("org.eclipse.jgit:org.eclipse.jgit:7.8.0.202609011348-r") { isTransitive = false }
+    api("org.eclipse.jgit:org.eclipse.jgit:8.0.0.202612020050-r") { isTransitive = false }
     api("net.objecthunter:exp4j:0.4.9-pgm")
     api("org.reflections:reflections:0.10.2")
 
@@ -55,7 +55,7 @@ dependencies {
     compileOnly("org.jetbrains:annotations:26.1.0")
 
     // Optional runtime dependencies
-    compileOnly("com.github.retrooper:packetevents-spigot:2.14.0")
+    compileOnly("com.github.retrooper:packetevents-spigot:2.15.1")
     compileOnly("com.viaversion:viaversion-api:5.0.0")
 
     // Paper and SportPaper include these (or equivalents)
@@ -84,7 +84,7 @@ spotless {
         removeUnusedImports()
         trimTrailingWhitespace()
         formatAnnotations()
-        palantirJavaFormat("2.102.0").style("GOOGLE").formatJavadoc(true)
+        palantirJavaFormat("2.103.0").style("GOOGLE").formatJavadoc(true)
     }
 }
 

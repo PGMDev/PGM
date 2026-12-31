@@ -53,6 +53,7 @@ plugins/
 world/
 world_nether/
 world_the_end/
+!**/src/**/world/
 wepif.yml
 crash-reports/
 eula.txt
