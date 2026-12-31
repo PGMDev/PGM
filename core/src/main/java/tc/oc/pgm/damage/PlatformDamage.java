@@ -14,5 +14,8 @@ public interface PlatformDamage {
 
   boolean causesKnockback(DamageCause cause);
 
+  // TODO: Revert when updating to 26.3, which reports magma blocks and campfires as CONTACT
+  boolean isContact(DamageCause cause);
+
   ContactInfo.Type getContactType(Material type);
 }

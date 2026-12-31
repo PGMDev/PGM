@@ -27,7 +27,7 @@ public class ContactTracker extends AbstractTracker<BlockInfo> implements Damage
   @Override
   public DamageInfo resolveDamage(
       EntityDamageEvent.DamageCause damageType, Entity victim, @Nullable PhysicalInfo damager) {
-    if (damageType != EntityDamageEvent.DamageCause.CONTACT) return null;
+    if (!PLATFORM_DAMAGE.isContact(damageType)) return null;
 
     // Contact with entities, such as a sulfur cube, is resolved like any other attack
     if (damager != null && !(damager instanceof BlockInfo)) return null;

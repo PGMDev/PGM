@@ -30,9 +30,17 @@ public class ModernPlatformDamage implements PlatformDamage {
     return cause == DamageCause.ENTITY_SWEEP_ATTACK;
   }
 
+  // TODO: Revert when updating to 26.3, which reports magma blocks and campfires as CONTACT
+  @Override
+  public boolean isContact(DamageCause cause) {
+    return switch (cause) {
+      case CONTACT, HOT_FLOOR, CAMPFIRE -> true;
+      default -> false;
+    };
+  }
+
   @Override
   public ContactInfo.Type getContactType(Material type) {
-    // Magma blocks and campfires are reported as CONTACT, rather than HOT_FLOOR or CAMPFIRE
     if (type == Material.CACTUS) return ContactInfo.Type.CACTUS;
     if (type == Material.MAGMA_BLOCK) return ContactInfo.Type.HOT_FLOOR;
     if (Tag.CAMPFIRES.isTagged(type)) return ContactInfo.Type.CAMPFIRE;

@@ -23,6 +23,11 @@ public class SpPlatformDamage implements PlatformDamage {
   }
 
   @Override
+  public boolean isContact(DamageCause cause) {
+    return cause == DamageCause.CONTACT;
+  }
+
+  @Override
   public ContactInfo.Type getContactType(Material type) {
     // Contact damage only ever comes from cacti in 1.8
     return type == Material.CACTUS ? ContactInfo.Type.CACTUS : ContactInfo.Type.OTHER;
