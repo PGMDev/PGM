@@ -7,7 +7,7 @@ import java.util.Random;
 import org.bukkit.World;
 import org.bukkit.util.BlockVector;
 import org.bukkit.util.Vector;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.util.block.CuboidBlockIterator;
 
 @SuppressWarnings("ClassCanBeRecord")
