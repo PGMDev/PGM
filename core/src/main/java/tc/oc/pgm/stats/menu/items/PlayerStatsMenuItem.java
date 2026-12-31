@@ -34,6 +34,7 @@ import org.bukkit.inventory.meta.SkullMeta;
 import tc.oc.pgm.api.player.MatchPlayer;
 import tc.oc.pgm.menu.MenuItem;
 import tc.oc.pgm.stats.PlayerStats;
+import tc.oc.pgm.util.Players;
 import tc.oc.pgm.util.material.Materials;
 import tc.oc.pgm.util.named.NameStyle;
 import tc.oc.pgm.util.skin.Skin;
@@ -123,12 +124,14 @@ public class PlayerStatsMenuItem implements MenuItem {
   @Override
   public ItemMeta modifyMeta(ItemMeta meta, Player viewer) {
     SkullMeta skullMeta = (SkullMeta) meta;
-    boolean reveal = stats.shouldRevealNick(viewer);
-    Skin fakeSkin = reveal ? null : stats.getPlayerFakeSkin();
+    Skin fakeSkin = stats.getPlayerFakeSkin();
 
-    // This is sent to the client, so avoid leaking the real id
-    UUID visibleId = reveal ? uuid : UUID.randomUUID();
-    NMS_HACKS.setSkullMetaOwner(skullMeta, "name", visibleId, fakeSkin != null ? fakeSkin : skin);
+    if (fakeSkin == null || Players.shouldRevealSkin(viewer, uuid)) {
+      NMS_HACKS.setSkullMetaOwner(skullMeta, "name", uuid, skin);
+    } else {
+      // This is sent to the client, so avoid leaking the real id
+      NMS_HACKS.setSkullMetaOwner(skullMeta, "name", UUID.randomUUID(), fakeSkin);
+    }
 
     return skullMeta;
   }

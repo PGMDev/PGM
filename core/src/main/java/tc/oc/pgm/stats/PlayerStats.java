@@ -13,8 +13,6 @@ import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
-import org.bukkit.command.CommandSender;
-import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.integration.Integration;
 import tc.oc.pgm.api.match.MatchScope;
@@ -24,7 +22,6 @@ import tc.oc.pgm.api.setting.SettingKey;
 import tc.oc.pgm.api.setting.SettingValue;
 import tc.oc.pgm.teams.Team;
 import tc.oc.pgm.util.Audience;
-import tc.oc.pgm.util.Players;
 import tc.oc.pgm.util.named.NameStyle;
 import tc.oc.pgm.util.skin.Skin;
 
@@ -35,9 +32,7 @@ public class PlayerStats implements StatHolder {
   private final PlayerStats parent;
 
   // The identity last used by the player, only set for team stats (or global stats in FFA)
-  private @Nullable Player player;
   private @Nullable Component component;
-  private @Nullable String nick;
   private @Nullable Skin fakeSkin;
 
   private Duration timePlayed;
@@ -97,10 +92,8 @@ public class PlayerStats implements StatHolder {
 
   /** Store the player's current identity, colored for the given competitor */
   protected void setIdentity(MatchPlayer player, Competitor competitor) {
-    this.player = player.getBukkit();
     this.component = player(player, competitor, NameStyle.VERBOSE);
-    this.nick = Integration.getNick(this.player);
-    this.fakeSkin = this.nick == null ? null : Integration.getFakeSkin(this.player);
+    this.fakeSkin = Integration.getFakeSkin(player.getBukkit());
   }
 
   // Methods to update the stats, should only be accessed by StatsMatchModule
@@ -340,11 +333,6 @@ public class PlayerStats implements StatHolder {
   /** The fake skin used by the stored identity, or null for the player's original skin */
   public @Nullable Skin getPlayerFakeSkin() {
     return fakeSkin;
-  }
-
-  /** Should the owner of the stored identity be revealed to the given viewer? */
-  public boolean shouldRevealNick(CommandSender viewer) {
-    return nick == null || Players.shouldReveal(viewer, player, nick);
   }
 
   public void startParticipation() {

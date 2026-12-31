@@ -62,6 +62,10 @@ public final class Integration {
     return FRIENDS.get().isFriend(a, b);
   }
 
+  public static boolean isFriend(UUID a, UUID b) {
+    return FRIENDS.get().isFriend(a, b);
+  }
+
   @Nullable
   public static String getNick(Player player) {
     return NICKS.get().getNick(player);
@@ -72,8 +76,8 @@ public final class Integration {
     return NICKS.get().getFakeSkin(player);
   }
 
-  public static boolean canRevealNick(Player player, CommandSender viewer) {
-    return NICKS.get().canRevealNick(player, viewer);
+  public static boolean canRevealNick(UUID playerId, CommandSender viewer) {
+    return NICKS.get().canRevealNick(playerId, viewer);
   }
 
   public static boolean isMuted(Player player) {
@@ -95,7 +99,11 @@ public final class Integration {
   }
 
   public static boolean isVanished(Player player) {
-    return VANISH.get().isVanished(player.getUniqueId());
+    return isVanished(player.getUniqueId());
+  }
+
+  public static boolean isVanished(UUID playerId) {
+    return VANISH.get().isVanished(playerId);
   }
 
   public static boolean setVanished(MatchPlayer player, boolean vanish, boolean quiet) {

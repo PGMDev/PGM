@@ -3,6 +3,7 @@ package tc.oc.pgm.util;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.UUID;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -18,11 +19,19 @@ public class Players {
 
   /** Check if both are the same player, even if they have reconnected */
   public static boolean isSelf(CommandSender viewer, Player other) {
-    return viewer instanceof Player p && p.getUniqueId().equals(other.getUniqueId());
+    return isSelf(viewer, other.getUniqueId());
+  }
+
+  private static boolean isSelf(CommandSender viewer, UUID otherId) {
+    return viewer instanceof Player p && p.getUniqueId().equals(otherId);
   }
 
   public static boolean isVisible(CommandSender viewer, Player other) {
-    return !Integration.isVanished(other) || viewer.hasPermission(Permissions.VANISH);
+    return isVisible(viewer, other.getUniqueId());
+  }
+
+  private static boolean isVisible(CommandSender viewer, UUID otherId) {
+    return !Integration.isVanished(otherId) || viewer.hasPermission(Permissions.VANISH);
   }
 
   public static boolean shouldReveal(CommandSender viewer, Player other) {
@@ -32,23 +41,29 @@ public class Players {
   /** Like {@link #shouldReveal(CommandSender, Player)}, but for a previously used nick */
   public static boolean shouldReveal(CommandSender viewer, Player other, @Nullable String nick) {
     return isSelf(viewer, other)
-        || (isVisible(viewer, other) && (nick == null || canRevealNick(viewer, other)));
+        || (isVisible(viewer, other)
+            && (nick == null || canRevealNick(viewer, other.getUniqueId())));
   }
 
   public static @Nullable String getEffectiveNick(CommandSender viewer, Player other) {
     String nick = Integration.getNick(other);
-    return nick == null || canRevealNick(viewer, other) ? null : nick;
+    return nick == null || canRevealNick(viewer, other.getUniqueId()) ? null : nick;
   }
 
-  private static boolean canRevealNick(CommandSender viewer, Player other) {
-    return isSelf(viewer, other)
-        || isFriend(viewer, other)
+  private static boolean canRevealNick(CommandSender viewer, UUID otherId) {
+    return isSelf(viewer, otherId)
+        || (viewer instanceof Player p && Integration.isFriend(p.getUniqueId(), otherId))
         || viewer.hasPermission(Permissions.STAFF)
-        || Integration.canRevealNick(other, viewer);
+        || Integration.canRevealNick(otherId, viewer);
   }
 
   public static boolean shouldRevealNick(CommandSender viewer, Player other) {
     return getEffectiveNick(viewer, other) == null;
+  }
+
+  public static boolean shouldRevealSkin(CommandSender viewer, UUID otherId) {
+    return isSelf(viewer, otherId)
+        || (isVisible(viewer, otherId) && canRevealNick(viewer, otherId));
   }
 
   public static String getVisibleName(CommandSender viewer, Player other) {
