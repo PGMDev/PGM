@@ -2,6 +2,7 @@ package tc.oc.pgm.snapshot;
 
 import java.util.HashMap;
 import java.util.Map;
+import org.bukkit.Bukkit;
 import org.bukkit.ChunkSnapshot;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -9,7 +10,9 @@ import org.bukkit.block.BlockState;
 import org.bukkit.util.BlockVector;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.Nullable;
+import tc.oc.pgm.api.event.BulkBlockChangeEvent;
 import tc.oc.pgm.api.region.Region;
+import tc.oc.pgm.regions.Bounds;
 import tc.oc.pgm.util.block.BlockData;
 import tc.oc.pgm.util.chunk.ChunkVector;
 import tc.oc.pgm.util.material.BlockMaterialData;
@@ -85,10 +88,17 @@ public class WorldSnapshot {
 
   public void placeBlocks(Region region, BlockVector offset, boolean update) {
     worldEdit.placeBlocks(region, offset, update);
+    callBulkChange(region, offset);
   }
 
   public void removeBlocks(Region region, BlockVector offset, boolean update) {
     worldEdit.removeBlocks(region, offset, update);
+    callBulkChange(region, offset);
+  }
+
+  private void callBulkChange(Region region, @Nullable BlockVector offset) {
+    Bounds bounds = offset == null ? region.getBounds() : region.getBounds().translate(offset);
+    Bukkit.getPluginManager().callEvent(new BulkBlockChangeEvent(world, bounds));
   }
 
   /**

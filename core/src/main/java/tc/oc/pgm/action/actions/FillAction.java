@@ -5,6 +5,7 @@ import org.bukkit.block.BlockState;
 import org.bukkit.event.block.BlockFormEvent;
 import org.jetbrains.annotations.Nullable;
 import tc.oc.pgm.action.ActionContext;
+import tc.oc.pgm.api.event.BulkBlockChangeEvent;
 import tc.oc.pgm.api.filter.Filter;
 import tc.oc.pgm.api.match.Match;
 import tc.oc.pgm.api.region.Region;
@@ -51,5 +52,7 @@ public class FillAction extends AbstractAction<Match> {
         newState.update(true, update);
       }
     }
+
+    if (!events) match.callEvent(new BulkBlockChangeEvent(match.getWorld(), region.getBounds()));
   }
 }
