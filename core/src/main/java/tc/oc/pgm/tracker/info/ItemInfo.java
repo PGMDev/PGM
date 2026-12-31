@@ -4,7 +4,7 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.player.ParticipantState;
 import tc.oc.pgm.api.tracker.info.PhysicalInfo;
 import tc.oc.pgm.util.StringUtils;
@@ -43,7 +43,7 @@ public class ItemInfo extends OwnerInfoBase implements PhysicalInfo {
       }
     }
 
-    return MinecraftComponent.material(getItem().getType());
+    return MinecraftComponent.item(getItem());
   }
 
   @Override
