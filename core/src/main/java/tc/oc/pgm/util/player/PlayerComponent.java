@@ -8,7 +8,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.ComponentLike;
 import net.kyori.adventure.text.VirtualComponentRenderer;
 import net.kyori.adventure.text.format.TextDecoration;
-import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jetbrains.annotations.UnknownNullability;
@@ -31,11 +30,9 @@ public final class PlayerComponent implements VirtualComponentRenderer<CommandSe
   public static final PlayerRenderer RENDERER = new PlayerRenderer();
 
   // The data for player being rendered.
-  private final @Nullable Player player;
   private final @NonNull PlayerData data;
 
-  private PlayerComponent(@Nullable Player player, @NonNull PlayerData data) {
-    this.player = player;
+  private PlayerComponent(@NonNull PlayerData data) {
     this.data = data;
   }
 
@@ -59,18 +56,18 @@ public final class PlayerComponent implements VirtualComponentRenderer<CommandSe
 
   public static Component player(Player player, @NonNull NameStyle style) {
     if (player == null) return UNKNOWN;
-    return build(player, new PlayerData(player, style));
+    return build(new PlayerData(player, style));
   }
 
   public static Component player(
       @Nullable Player player, @Nullable String username, @NonNull NameStyle style) {
     if (player == null && username == null) return UNKNOWN;
-    return build(player, new PlayerData(player, username, style));
+    return build(new PlayerData(player, username, style));
   }
 
   public static Component player(@Nullable MatchPlayerState player, @NonNull NameStyle style) {
     if (player == null) return UNKNOWN;
-    return build(Bukkit.getPlayer(player.getId()), new PlayerData(player, style));
+    return build(new PlayerData(player, style));
   }
 
   public static Component player(@Nullable MatchPlayer player, @NonNull NameStyle style) {
@@ -81,17 +78,17 @@ public final class PlayerComponent implements VirtualComponentRenderer<CommandSe
   /** Get a player's name colored for the given party, instead of their current one */
   public static Component player(
       @NonNull MatchPlayer player, @Nullable Party party, @NonNull NameStyle style) {
-    return build(player.getBukkit(), new PlayerData(player, party, style));
+    return build(new PlayerData(player, party, style));
   }
 
-  private static Component build(@Nullable Player player, @NonNull PlayerData data) {
-    return virtual(CommandSender.class, new PlayerComponent(player, data));
+  private static Component build(@NonNull PlayerData data) {
+    return virtual(CommandSender.class, new PlayerComponent(data));
   }
 
   @Override
   public @UnknownNullability ComponentLike apply(@NonNull CommandSender viewer) {
     // Render using a specialized render, which caches results
-    return RENDERER.render(data, new PlayerRelationship(player, data.nick, viewer));
+    return RENDERER.render(data, new PlayerRelationship(data.uuid, data.nick, viewer));
   }
 
   @Override

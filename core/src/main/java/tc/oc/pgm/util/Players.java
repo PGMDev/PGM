@@ -18,11 +18,7 @@ import tc.oc.pgm.api.player.MatchPlayer;
 public class Players {
 
   /** Check if both are the same player, even if they have reconnected */
-  public static boolean isSelf(CommandSender viewer, Player other) {
-    return isSelf(viewer, other.getUniqueId());
-  }
-
-  private static boolean isSelf(CommandSender viewer, UUID otherId) {
+  public static boolean isSelf(CommandSender viewer, UUID otherId) {
     return viewer instanceof Player p && p.getUniqueId().equals(otherId);
   }
 
@@ -35,14 +31,13 @@ public class Players {
   }
 
   public static boolean shouldReveal(CommandSender viewer, Player other) {
-    return shouldReveal(viewer, other, Integration.getNick(other));
+    return shouldReveal(viewer, other.getUniqueId(), Integration.getNick(other));
   }
 
   /** Like {@link #shouldReveal(CommandSender, Player)}, but for a previously used nick */
-  public static boolean shouldReveal(CommandSender viewer, Player other, @Nullable String nick) {
-    return isSelf(viewer, other)
-        || (isVisible(viewer, other)
-            && (nick == null || canRevealNick(viewer, other.getUniqueId())));
+  public static boolean shouldReveal(CommandSender viewer, UUID otherId, @Nullable String nick) {
+    return isSelf(viewer, otherId)
+        || (isVisible(viewer, otherId) && (nick == null || canRevealNick(viewer, otherId)));
   }
 
   public static @Nullable String getEffectiveNick(CommandSender viewer, Player other) {
@@ -52,7 +47,7 @@ public class Players {
 
   private static boolean canRevealNick(CommandSender viewer, UUID otherId) {
     return isSelf(viewer, otherId)
-        || (viewer instanceof Player p && Integration.isFriend(p.getUniqueId(), otherId))
+        || isFriend(viewer, otherId)
         || viewer.hasPermission(Permissions.STAFF)
         || Integration.canRevealNick(otherId, viewer);
   }
@@ -104,8 +99,8 @@ public class Players {
     return PGM.get().getMatchManager().getPlayer(getPlayer(sender, query));
   }
 
-  public static boolean isFriend(CommandSender viewer, Player other) {
-    return viewer instanceof Player && Integration.isFriend((Player) viewer, other);
+  public static boolean isFriend(CommandSender viewer, UUID otherId) {
+    return viewer instanceof Player p && Integration.isFriend(p.getUniqueId(), otherId);
   }
 
   public static List<String> suggestPlayers(
