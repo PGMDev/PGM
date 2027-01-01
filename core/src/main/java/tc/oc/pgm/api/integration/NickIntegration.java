@@ -1,5 +1,6 @@
 package tc.oc.pgm.api.integration;
 
+import java.util.UUID;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.jspecify.annotations.Nullable;
@@ -24,9 +25,9 @@ public interface NickIntegration {
   String getNick(Player player);
 
   /**
-   * Get a nicked player's fake skin
+   * Get a player's fake skin
    *
-   * @param player The nicked player
+   * @param player The player
    * @return Their fake skin, or null for the player's original skin
    */
   @Nullable
@@ -35,15 +36,16 @@ public interface NickIntegration {
   }
 
   /**
-   * Check if a viewer can see through a player's nickname. The player themselves, friends and staff
-   * always can, so this is only for additional viewers. Use
-   * {@link tc.oc.pgm.util.Players#shouldRevealNick} to check for all.
+   * Check if a viewer can see through a player's nickname and fake skin. The player themselves,
+   * friends and staff always can, so this is only for additional viewers. Use
+   * {@link tc.oc.pgm.util.Players#shouldRevealNick} or
+   * {@link tc.oc.pgm.util.Players#shouldRevealSkin} to check for all.
    *
-   * @param player The nicked player
+   * @param playerId The id of the player, who may no longer be nicked or online
    * @param viewer The viewer
    * @return True if the viewer can see the player's real name and skin
    */
-  default boolean canRevealNick(Player player, CommandSender viewer) {
+  default boolean canRevealNick(UUID playerId, CommandSender viewer) {
     return false;
   }
 }

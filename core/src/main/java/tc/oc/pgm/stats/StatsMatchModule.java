@@ -20,6 +20,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -40,6 +41,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.metadata.FixedMetadataValue;
 import org.bukkit.metadata.MetadataValue;
 import tc.oc.pgm.api.PGM;
+import tc.oc.pgm.api.event.NameDecorationChangeEvent;
 import tc.oc.pgm.api.match.Match;
 import tc.oc.pgm.api.match.MatchModule;
 import tc.oc.pgm.api.match.MatchScope;
@@ -140,7 +142,35 @@ public class StatsMatchModule implements MatchModule, Listener {
   }
 
   @EventHandler
+  public void onNameDecorationChange(final NameDecorationChangeEvent event) {
+    MatchPlayer player = match.getPlayer(event.getUUID());
+    if (player != null) updateIdentity(player);
+  }
+
+  /**
+   * Update the identity in a player's current stats. Previous teams and finished matches keep the
+   * identity used at the time, as updating it would link both.
+   */
+  private void updateIdentity(MatchPlayer player) {
+    if (match.isFinished()) return;
+
+    // Observers keep the identity they played with
+    Competitor competitor = player.getCompetitor();
+    if (competitor == null) return;
+
+    // Quitting players may have already had their nick cleared
+    if (!PLAYER_UTILS.willBeOnline(player.getBukkit())) return;
+
+    PlayerStats currentStats = competitor instanceof Team team
+        ? stats.get(team, player.getId())
+        : allPlayerStats.get(player.getId());
+    if (currentStats != null) currentStats.setIdentity(player, competitor);
+  }
+
+  @EventHandler
   public void onPlayerJoinMatch(final PlayerJoinPartyEvent event) {
+    updateIdentity(event.getPlayer());
+
     // Only modify trackers when match is running
     if (!event.getMatch().isRunning()) return;
 
@@ -273,7 +303,8 @@ public class StatsMatchModule implements MatchModule, Listener {
 
   @EventHandler(priority = EventPriority.MONITOR)
   public void onParticipationStop(PlayerParticipationStopEvent event) {
-    getPlayerStat(event.getPlayer()).onTeamSwitch();
+    // Avoid creating stats before the match starts
+    if (match.isRunning()) getPlayerStat(event.getPlayer()).onTeamSwitch();
   }
 
   @EventHandler(priority = EventPriority.MONITOR)
@@ -395,11 +426,17 @@ public class StatsMatchModule implements MatchModule, Listener {
 
   private Component getPlayerComponent(UUID uuid) {
     var mp = match.getPlayer(uuid);
-    if (mp != null && mp.getCompetitor() != null) return mp.getName();
+    var competitor = mp == null ? null : mp.getCompetitor();
+    if (competitor != null && !match.isFinished()) return mp.getName();
+
+    // Their nick may have changed since the match finished
+    if (competitor instanceof Team team && stats.contains(team, uuid))
+      return stats.get(team, uuid).getPlayerComponent();
 
     return stats.column(uuid).values().stream()
         .max(Comparator.comparing(PlayerStats::getTimePlayed))
         .map(PlayerStats::getPlayerComponent)
+        .or(() -> Optional.ofNullable(getGlobalPlayerStat(uuid).getPlayerComponent()))
         .orElseGet(() -> player(uuid, NameStyle.VERBOSE));
   }
 
@@ -417,7 +454,14 @@ public class StatsMatchModule implements MatchModule, Listener {
   private PlayerStats getPlayerTeamStats(UUID id, Party party) {
     // Only players on a team have team specific stats
     PlayerStats globalStats = getGlobalPlayerStat(id);
-    if (!(party instanceof Team team)) return globalStats;
+    if (!(party instanceof Team team)) {
+      // FFA has no team stats, so store the identity in the global stats
+      if (party instanceof Competitor competitor && globalStats.getPlayerComponent() == null) {
+        MatchPlayer player = competitor.getPlayer(id);
+        if (player != null) globalStats.setIdentity(player, competitor);
+      }
+      return globalStats;
+    }
 
     PlayerStats playerStats = stats.get(team, id);
     if (playerStats != null) return playerStats;
@@ -426,7 +470,7 @@ public class StatsMatchModule implements MatchModule, Listener {
     if (player == null) return globalStats;
 
     // Create player team stats with reference to global stats
-    playerStats = new PlayerStats(globalStats, player.getName());
+    playerStats = new PlayerStats(globalStats, player, team);
     stats.put(team, id, playerStats);
 
     return playerStats;

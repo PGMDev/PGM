@@ -10,6 +10,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.integration.Integration;
+import tc.oc.pgm.api.party.Party;
 import tc.oc.pgm.api.player.MatchPlayer;
 import tc.oc.pgm.api.player.MatchPlayerState;
 import tc.oc.pgm.util.named.NameStyle;
@@ -39,12 +40,12 @@ class PlayerData {
     this.style = style;
   }
 
-  public PlayerData(@NonNull MatchPlayer mp, @NonNull NameStyle style) {
+  public PlayerData(@NonNull MatchPlayer mp, @Nullable Party party, @NonNull NameStyle style) {
     this.uuid = mp.getId();
 
     this.name = mp.getNameLegacy();
     this.nick = Integration.getNick(mp.getBukkit());
-    this.teamColor = mp.getParty() == null ? OFFLINE_COLOR : mp.getParty().getTextColor();
+    this.teamColor = party == null ? OFFLINE_COLOR : party.getTextColor();
     this.dead = mp.isDead();
     this.vanish = Integration.isVanished(mp.getBukkit());
     this.online = mp.getBukkit().isOnline();

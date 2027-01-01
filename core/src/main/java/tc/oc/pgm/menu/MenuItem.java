@@ -63,7 +63,7 @@ public interface MenuItem {
    * Called by {@link #createItem(Player)} after standard changes has been done. When possible this
    * method should be overridden instead of {@link #createItem(Player)}.
    */
-  default ItemMeta modifyMeta(ItemMeta meta) {
+  default ItemMeta modifyMeta(ItemMeta meta, Player player) {
     return meta;
   }
 
@@ -86,7 +86,7 @@ public interface MenuItem {
     meta.setLore(getLore(player));
     meta.addItemFlags(ItemFlag.values());
 
-    stack.setItemMeta(modifyMeta(meta));
+    stack.setItemMeta(modifyMeta(meta, player));
 
     return stack;
   }

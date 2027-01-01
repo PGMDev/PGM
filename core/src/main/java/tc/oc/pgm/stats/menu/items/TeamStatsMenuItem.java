@@ -104,7 +104,7 @@ public class TeamStatsMenuItem implements MenuItem {
   }
 
   @Override
-  public ItemMeta modifyMeta(ItemMeta meta) {
+  public ItemMeta modifyMeta(ItemMeta meta, Player player) {
     LeatherArmorMeta leatherArmorMeta = (LeatherArmorMeta) meta;
     leatherArmorMeta.setColor(team.getFullColor());
     return leatherArmorMeta;

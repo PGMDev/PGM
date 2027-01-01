@@ -167,7 +167,9 @@ public class ModernNMSHacks implements NMSHacks {
   @Override
   public void setSkullMetaOwner(SkullMeta meta, String name, UUID uuid, Skin skin) {
     var profile = Bukkit.createProfile(uuid, name);
-    profile.setProperty(new ProfileProperty("textures", skin.getData(), skin.getSignature()));
+    if (!skin.isEmpty()) {
+      profile.setProperty(new ProfileProperty("textures", skin.getData(), skin.getSignature()));
+    }
     meta.setPlayerProfile(profile);
   }
 

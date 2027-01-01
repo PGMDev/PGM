@@ -137,6 +137,7 @@ public class SpNMSHacks implements NMSHacks {
 
   @Override
   public void setSkullMetaOwner(SkullMeta meta, String name, UUID uuid, Skin skin) {
+    if (skin.isEmpty()) name = "";
     meta.setOwner(name, uuid, new org.bukkit.Skin(skin.getData(), skin.getSignature()));
   }
 

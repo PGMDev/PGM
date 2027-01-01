@@ -129,7 +129,9 @@ public class MatchTabManager extends TabManager implements Listener {
     }
 
     PlayerTabEntry.setPlayerComponent(pl -> player(pl, NameStyle.TAB));
-    PlayerTabEntry.setPlayerSkin(Integration::getFakeSkin, Players::shouldRevealNick);
+    PlayerTabEntry.setPlayerSkin(
+        Integration::getFakeSkin,
+        (viewer, pl) -> Players.shouldRevealSkin(viewer, pl.getUniqueId()));
   }
 
   protected static TabEntry[] headerFactory(Match match) {
