@@ -8,7 +8,6 @@ import com.google.common.collect.ImmutableSet;
 import com.google.common.collect.Sets;
 import com.google.common.collect.Table;
 import com.google.common.collect.Tables;
-import java.lang.invoke.MethodHandle;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -21,7 +20,6 @@ import java.util.Set;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventException;
 import org.bukkit.event.EventHandler;
@@ -46,9 +44,8 @@ import tc.oc.pgm.api.player.event.MatchPlayerDeathEvent;
 import tc.oc.pgm.api.time.Tick;
 import tc.oc.pgm.events.ListenerScope;
 import tc.oc.pgm.events.PlayerPartyChangeEvent;
-import tc.oc.pgm.flag.event.FlagStateChangeEvent;
+import tc.oc.pgm.util.EventHandles;
 import tc.oc.pgm.util.MapUtils;
-import tc.oc.pgm.util.MethodHandleUtils;
 import tc.oc.pgm.util.collection.ContextStore;
 import tc.oc.pgm.util.event.PlayerCoarseMoveEvent;
 
@@ -72,12 +69,20 @@ import tc.oc.pgm.util.event.PlayerCoarseMoveEvent;
  */
 @ListenerScope(MatchScope.LOADED)
 public class FilterMatchModule implements MatchModule, FilterDispatcher, Tickable, Listener {
+  /**
+   * Only handle {@link Filterable} or {@link Entity} (which may map to {@link MatchPlayer}). Keep
+   * this list in sync with {@link extractFilterable}.
+   */
+  private static final EventHandles.Cache EVENT_HANDLES_CACHE =
+      EventHandles.cache(Filterable.class, Entity.class);
 
   private final Match match;
   private final ContextStore<? super Filter> filterContext;
   private final Set<Class<? extends Event>> listeningFor = new HashSet<>();
 
   private final DummyListener dummyListener = new DummyListener();
+  private final EventHandles.Builder<Filterable<?>> eventBuilder;
+  private final EventHandles.Downstream<Filterable<?>> downstream;
 
   private final Table<Filter, Class<? extends Filterable<?>>, ListenerSet> listeners =
       Tables.newCustomTable(new HashMap<>(), HashMap::new);
@@ -97,6 +102,10 @@ public class FilterMatchModule implements MatchModule, FilterDispatcher, Tickabl
    */
   public FilterMatchModule(Match match, ContextStore<? super Filter> filterContext) {
     this.match = match;
+    this.eventBuilder = EVENT_HANDLES_CACHE.builder(this::extractFilterable);
+    this.downstream = (f, _) -> {
+      if (f != null) invalidate(f);
+    };
     this.filterContext = filterContext;
   }
 
@@ -382,8 +391,8 @@ public class FilterMatchModule implements MatchModule, FilterDispatcher, Tickabl
   }
 
   public void invalidate(Filterable<?> filterable) {
-    // Ignore invalidations from other matches
-    if (filterable instanceof MatchPlayer mp && mp.getMatch() != match) return;
+    // Ignore invalidations from other matches.
+    if (filterable.getMatch() != match) return;
     if (dirtySet.add(Objects.requireNonNull(filterable))) {
       filterable.getFilterableChildren().forEach(this::invalidate);
     }
@@ -406,41 +415,16 @@ public class FilterMatchModule implements MatchModule, FilterDispatcher, Tickabl
         result = (l, e) -> this.onPlayerDeath((MatchPlayerDeathEvent) e);
       else if (PlayerPartyChangeEvent.class.isAssignableFrom(event))
         result = (l, e) -> this.onPartyChange((PlayerPartyChangeEvent) e);
-      else if (FlagStateChangeEvent.class.isAssignableFrom(event))
-        result = (l, e) -> this.onFlagStateChange((FlagStateChangeEvent) e);
 
       // The rest of the events
       else {
-        final MethodHandle handle;
-        try {
-          handle = MethodHandleUtils.getHandle(event);
-        } catch (Exception e) {
-          match
-              .getLogger()
-              .log(Level.SEVERE, "No getter for Filterable or Player found in " + event, e);
+        final var handle = eventBuilder.getHandle(event);
+        if (handle.isEmpty()) {
+          // A filter declared this event but there's no known way to resolve a filterable
+          match.getLogger().severe("No getter for Filterable or Player found in " + event);
           continue;
         }
-        result = (l, e) -> {
-          try {
-            final Object o = handle.invoke(e);
-            switch (o) {
-              case Player player -> {
-                MatchPlayer mp = this.match.getPlayer(player);
-                if (mp != null) invalidate(mp);
-                else match.getLogger().warning("MatchPlayer not found for player " + player);
-              }
-              case Filterable<?> filterable -> this.invalidate(filterable);
-              case Entity entity ->
-                // No-op, non-player entities can be returned from events and should just be ignored
-                match.getLogger().finer("Non-player entity was filtered " + entity.getClass());
-              default ->
-                throw new IllegalStateException(
-                    "A cached MethodHandle returned a non-expected type. Was: " + o.getClass());
-            }
-          } catch (Throwable t) {
-            match.getLogger().log(Level.SEVERE, "Error extracting Filterable for " + e, t);
-          }
-        };
+        result = eventBuilder.build(event, handle.get(), downstream);
       }
 
       listeningFor.add(event);
@@ -518,8 +502,16 @@ public class FilterMatchModule implements MatchModule, FilterDispatcher, Tickabl
     }
   }
 
-  public void onFlagStateChange(FlagStateChangeEvent event) {
-    this.invalidate(match);
+  private Filterable<?> extractFilterable(Object obj) {
+    return switch (obj) {
+      case Filterable<?> f -> f;
+      // Players in this match will get a MatchPlayer out of this.
+      // Other entities or players outside the match return null, and are ignored.
+      case Entity e -> match.getPlayer(e);
+      default ->
+        throw new IllegalStateException("A cached MethodHandle returned a non-expected type. Was: "
+            + obj.getClass().getName());
+    };
   }
 
   private static class DummyListener implements Listener {}
