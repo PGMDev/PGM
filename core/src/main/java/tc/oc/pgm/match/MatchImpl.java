@@ -35,10 +35,12 @@ import java.util.logging.Level;
 import java.util.logging.Logger;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Location;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
-import org.bukkit.event.EventException;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.plugin.RegisteredListener;
@@ -55,7 +57,6 @@ import tc.oc.pgm.api.match.MatchModule;
 import tc.oc.pgm.api.match.MatchPhase;
 import tc.oc.pgm.api.match.MatchScope;
 import tc.oc.pgm.api.match.Tickable;
-import tc.oc.pgm.api.match.event.MatchEvent;
 import tc.oc.pgm.api.match.event.MatchFinishEvent;
 import tc.oc.pgm.api.match.event.MatchLoadEvent;
 import tc.oc.pgm.api.match.event.MatchPhaseChangeEvent;
@@ -95,6 +96,7 @@ import tc.oc.pgm.result.CompetitorVictoryCondition;
 import tc.oc.pgm.teams.Team;
 import tc.oc.pgm.util.Audience;
 import tc.oc.pgm.util.ClassLogger;
+import tc.oc.pgm.util.EventHandles;
 import tc.oc.pgm.util.FileUtils;
 import tc.oc.pgm.util.TimeUtils;
 import tc.oc.pgm.util.bukkit.Events;
@@ -117,6 +119,7 @@ public class MatchImpl implements Match {
   private final AtomicLong start;
   private final AtomicLong end;
   private final AtomicInteger capacity;
+  private final EventHandles.Builder<Boolean> eventBuilder;
   private final EnumMap<MatchScope, ScheduledExecutorService> executors;
   private final EnumMap<MatchScope, Collection<Listener>> listeners;
   private final EnumMap<MatchScope, Collection<Tickable>> tickables;
@@ -149,6 +152,7 @@ public class MatchImpl implements Match {
     this.end = new AtomicLong(0);
     this.capacity = new AtomicInteger(
         map.getInfo().getMaxPlayers().stream().mapToInt(i -> i).sum());
+    this.eventBuilder = EventHandles.cache().builder(this::isSameMatch);
     this.executors = new EnumMap<>(MatchScope.class);
     this.listeners = new EnumMap<>(MatchScope.class);
     this.tickables = new EnumMap<>(MatchScope.class);
@@ -335,22 +339,8 @@ public class MatchImpl implements Match {
     return Audience.get(audiences);
   }
 
-  private class EventExecutor implements org.bukkit.plugin.EventExecutor {
-    private final RegisteredListener listener;
-
-    private EventExecutor(RegisteredListener listener) {
-      this.listener = assertNotNull(listener);
-    }
-
-    @Override
-    public void execute(Listener other, Event event) throws EventException {
-      if (((MatchEvent) event).getMatch() == MatchImpl.this) {
-        listener.callEvent(event);
-      }
-    }
-  }
-
   private void startListener(Listener listener) {
+    var plManager = PGM.get().getServer().getPluginManager();
     for (Map.Entry<Class<? extends Event>, Set<RegisteredListener>> entry : PGM.get()
         .getPluginLoader()
         .createRegisteredListeners(listener, PGM.get())
@@ -358,22 +348,22 @@ public class MatchImpl implements Match {
       Class<? extends Event> eventClass = entry.getKey();
       HandlerList handlerList = Events.getEventListeners(eventClass);
 
-      // TODO: expand support to other events, such as player, world, entity -- reduce boilerplate
-      if (MatchEvent.class.isAssignableFrom(eventClass)) {
-        for (final RegisteredListener registeredListener : entry.getValue()) {
-          PGM.get()
-              .getServer()
-              .getPluginManager()
-              .registerEvent(
-                  eventClass,
-                  listener,
-                  registeredListener.getPriority(),
-                  new EventExecutor(registeredListener),
-                  PGM.get());
-        }
-      } else {
-        handlerList.registerAll(entry.getValue());
-      }
+      eventBuilder
+          .getHandle(eventClass)
+          .ifPresentOrElse(
+              handle -> {
+                for (final RegisteredListener registeredListener : entry.getValue()) {
+                  plManager.registerEvent(
+                      eventClass,
+                      listener,
+                      registeredListener.getPriority(),
+                      eventBuilder.build(eventClass, handle, (isSameMatch, e) -> {
+                        if (isSameMatch) registeredListener.callEvent(e);
+                      }),
+                      PGM.get());
+                }
+              },
+              () -> handlerList.registerAll(entry.getValue()));
     }
   }
 
@@ -982,6 +972,23 @@ public class MatchImpl implements Match {
       result.addAll((Collection<? extends R>) getPlayers());
     }
     return result;
+  }
+
+  public boolean isSameMatch(Object o) {
+    return switch (o) {
+      case Filterable<?> f -> f.getMatch() == this;
+      case Player p ->
+        this.players.containsKey(p.getUniqueId()) || Objects.equals(p.getWorld(), getWorld());
+      case Entity e -> Objects.equals(e.getWorld(), getWorld());
+      case World w -> Objects.equals(w, getWorld());
+      case Block b -> Objects.equals(b.getWorld(), getWorld());
+      case Location l -> Objects.equals(l.getWorld(), getWorld());
+      default -> {
+        // Every context is covered by the cases above, this should never trigger
+        logger.warning("Couldn't get the match from " + o);
+        yield false;
+      }
+    };
   }
 
   @Override
