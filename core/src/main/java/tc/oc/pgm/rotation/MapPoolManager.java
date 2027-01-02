@@ -13,7 +13,6 @@ import java.nio.file.Files;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -326,11 +325,14 @@ public class MapPoolManager implements MapOrder {
   }
 
   public double getActivePlayers(Match match) {
+    // Used on match-end, so match should never be null. If it is, attempt a couple levels of
+    // fallbacks.
     if (match == null) {
-      Iterator<Match> matches = PGM.get().getMatchManager().getMatches();
-      // Fallback to just raw online playercount
-      if (!matches.hasNext()) return Bukkit.getOnlinePlayers().size();
-      match = matches.next();
+      @SuppressWarnings("deprecation")
+      var main = PGM.get().getMatchManager().getMainMatch();
+      // Not even a main match, fallback to just raw online player count
+      if (main == null) return Bukkit.getOnlinePlayers().size();
+      match = main;
     }
     double obsBias = match.getModule(BlitzMatchModule.class) != null ? 0.85 : 0.5;
     return match.getParticipants().size() + match.getObservers().size() * obsBias;

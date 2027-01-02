@@ -13,6 +13,7 @@ public class Structure implements Feature<StructureDefinition> {
   private final StructureDefinition definition;
   private final WorldSnapshot snapshot;
   private final Region region;
+  private final BlockVector origin;
 
   public Structure(StructureDefinition definition, Match match, WorldSnapshot snapshot) {
     this.definition = definition;
@@ -37,6 +38,9 @@ public class Structure implements Feature<StructureDefinition> {
                   : " (set air=\"true\" to capture air, or check its region)"));
     }
 
+    // The region may extend below the world, where there are no blocks to save
+    this.origin = region.getBounds().getBlockMin(match.getWorld());
+
     snapshot.saveRegion(region);
     if (definition.clearSource()) snapshot.removeBlocks(region, new BlockVector(), false);
   }
@@ -60,7 +64,7 @@ public class Structure implements Feature<StructureDefinition> {
   }
 
   public void placeAbsolute(BlockVector vector, boolean update) {
-    vector.subtract(getRegion().getBounds().getBlockMin());
+    vector.subtract(origin);
     place(vector, update);
   }
 }

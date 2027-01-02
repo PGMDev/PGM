@@ -32,7 +32,7 @@ public class FiniteBlockRegion implements RegionDefinition.HardStatic {
   private final BlockVectorSet positions;
   private final Bounds bounds;
 
-  public FiniteBlockRegion(Collection<BlockVector> blocks) {
+  private FiniteBlockRegion(Collection<BlockVector> blocks) {
     this.positions = BlockVectorSet.of(blocks);
 
     // calculate AABB
@@ -91,12 +91,24 @@ public class FiniteBlockRegion implements RegionDefinition.HardStatic {
   }
 
   @Override
+  @SuppressWarnings("removal")
   public Iterator<BlockVector> getBlockVectorIterator() {
     return positions.iterator();
   }
 
   @Override
+  public Iterator<BlockVector> getBlockVectorIterator(World world) {
+    return positions.iterator();
+  }
+
+  @Override
+  @SuppressWarnings("removal")
   public Iterable<BlockVector> getBlockVectors() {
+    return positions;
+  }
+
+  @Override
+  public Iterable<BlockVector> getBlockVectors(World world) {
     return positions;
   }
 

@@ -54,14 +54,21 @@ public interface Region extends TypedFilter<LocationQuery> {
     }
 
     /**
-     * Iterate over all the blocks inside this region.
+     * Iterate over all the blocks inside this region, in the current match's world.
      *
      * @throws UnsupportedOperationException if the region's blocks are not enumerable
+     * @deprecated use {@link #getBlockVectorIterator(World)}
      */
+    @Deprecated(forRemoval = true)
     default Iterator<BlockVector> getBlockVectorIterator() {
-      return Iterators.filter(this.getBounds().getBlockIterator(), this::contains);
+      Match match = PGM.get().getMatchManager().getMainMatch();
+      if (match == null)
+        throw new IllegalStateException("No match to get the region's blocks from");
+      return getBlockVectorIterator(match.getWorld());
     }
 
+    /** @deprecated use {@link #getBlockVectors(World)} */
+    @Deprecated(forRemoval = true)
     default Iterable<BlockVector> getBlockVectors() {
       return this::getBlockVectorIterator;
     }
@@ -178,9 +185,23 @@ public interface Region extends TypedFilter<LocationQuery> {
     return contains(query);
   }
 
+  /**
+   * Iterate over all the blocks inside this region, in the given world.
+   *
+   * @throws UnsupportedOperationException if the region's blocks are not enumerable
+   */
+  default Iterator<BlockVector> getBlockVectorIterator(World world) {
+    Static region = getStatic(world);
+    return Iterators.filter(region.getBounds().getBlockIterator(world), region::contains);
+  }
+
+  default Iterable<BlockVector> getBlockVectors(World world) {
+    return () -> getBlockVectorIterator(world);
+  }
+
   default Iterable<Block> getBlocks(World world) {
-    return () -> Iterators.transform(
-        getStatic(world).getBlockVectorIterator(), pos -> BlockVectors.blockAt(world, pos));
+    return () ->
+        Iterators.transform(getBlockVectorIterator(world), pos -> BlockVectors.blockAt(world, pos));
   }
 
   default Stream<ChunkVector> getChunkPositions() {
@@ -191,8 +212,8 @@ public interface Region extends TypedFilter<LocationQuery> {
           "Cannot enumerate chunks in unbounded region type " + getClass().getSimpleName());
     }
 
-    final ChunkVector min = ChunkVector.ofBlock(bounds.getMin()),
-        max = ChunkVector.ofBlock(bounds.getBlockMaxInside());
+    final ChunkVector min = ChunkVector.ofBlock(bounds.getBlockMin(null));
+    final ChunkVector max = ChunkVector.ofBlock(bounds.getBlockMaxInside(null));
 
     int minX = min.getChunkX(), maxX = max.getChunkX();
     int minZ = min.getChunkZ(), maxZ = max.getChunkZ();

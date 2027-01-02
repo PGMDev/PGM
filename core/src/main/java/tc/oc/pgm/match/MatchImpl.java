@@ -423,6 +423,11 @@ public class MatchImpl implements Match {
   }
 
   @Override
+  public int getPlayerCount() {
+    return players.size();
+  }
+
+  @Override
   public Collection<MatchPlayer> getObservers() {
     final Party queued = queuedParticipants.get();
     if (queued == null) return observers.getPlayers();

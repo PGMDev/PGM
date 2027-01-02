@@ -1,6 +1,9 @@
 package tc.oc.pgm.api.region;
 
+import com.google.common.collect.Iterators;
+import java.util.Iterator;
 import org.bukkit.World;
+import org.bukkit.util.BlockVector;
 import tc.oc.pgm.api.filter.FilterDefinition;
 import tc.oc.pgm.api.match.Match;
 
@@ -27,6 +30,11 @@ public interface RegionDefinition extends FilterDefinition, Region {
     @Override
     default RegionDefinition.Static getStaticImpl(Match match) {
       return this;
+    }
+
+    @Override
+    default Iterator<BlockVector> getBlockVectorIterator(World world) {
+      return Iterators.filter(getBounds().getBlockIterator(world), this::contains);
     }
   }
 

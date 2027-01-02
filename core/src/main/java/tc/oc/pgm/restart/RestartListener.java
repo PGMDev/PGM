@@ -1,7 +1,6 @@
 package tc.oc.pgm.restart;
 
 import java.time.Duration;
-import java.util.Iterator;
 import java.util.logging.Logger;
 import org.bukkit.Bukkit;
 import org.bukkit.event.EventHandler;
@@ -48,8 +47,8 @@ public class RestartListener implements Listener {
     if (this.plugin.getServer().getOnlinePlayers().isEmpty()) {
       Bukkit.getServer().shutdown();
     } else {
-      Iterator<Match> iterator = matchManager.getMatches();
-      Match match = iterator.hasNext() ? iterator.next() : null;
+      @SuppressWarnings("deprecation")
+      Match match = matchManager.getMainMatch();
       if (match != null) {
         this.deferral = event.defer(this.plugin);
         if (match.isRunning()) {
@@ -58,10 +57,9 @@ public class RestartListener implements Listener {
           SingleCountdownContext ctx = (SingleCountdownContext) match.getCountdown();
           ctx.cancelAll();
 
-          Duration countdownTime =
-              RestartManager.getCountdown() != null
-                  ? RestartManager.getCountdown()
-                  : PGM.get().getConfiguration().getRestartTime();
+          Duration countdownTime = RestartManager.getCountdown() != null
+              ? RestartManager.getCountdown()
+              : PGM.get().getConfiguration().getRestartTime();
           this.logger.info("Starting restart countdown from " + countdownTime);
           ctx.start(new RestartCountdown(match), countdownTime);
         }
@@ -71,8 +69,8 @@ public class RestartListener implements Listener {
 
   @EventHandler
   public void onCancelRestart(CancelRestartEvent event) {
-    Iterator<Match> iterator = matchManager.getMatches();
-    Match match = iterator.hasNext() ? iterator.next() : null;
+    @SuppressWarnings("deprecation")
+    Match match = matchManager.getMainMatch();
     if (match != null) {
       SingleCountdownContext ctx = (SingleCountdownContext) match.getCountdown();
       if (ctx.getCountdown(RestartCountdown.class) != null) {

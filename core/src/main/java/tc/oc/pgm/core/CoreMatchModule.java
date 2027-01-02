@@ -2,6 +2,7 @@ package tc.oc.pgm.core;
 
 import static net.kyori.adventure.text.Component.translatable;
 import static tc.oc.pgm.api.map.MapProtos.MODES_IMPLEMENTATION_VERSION;
+import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -69,7 +70,7 @@ public class CoreMatchModule implements MatchModule, Listener {
       var blockVector = BlockVectors.center(newState);
       // Vector ensuring it's inside leak region if it's above
       var minVector = blockVector.clone();
-      minVector.setY(0.5);
+      minVector.setY(NMS_HACKS.getMinWorldHeight(event.getWorld()) + 0.5);
       for (Core core : this.cores) {
         if (core.hasLeaked() || !core.getLeakRegion().contains(minVector)) continue;
 

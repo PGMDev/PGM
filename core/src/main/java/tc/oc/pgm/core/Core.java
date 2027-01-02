@@ -5,6 +5,7 @@ import static net.kyori.adventure.text.Component.space;
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.Component.translatable;
 import static net.kyori.adventure.text.format.Style.style;
+import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
 
 import com.google.common.collect.ImmutableList;
 import java.util.Collections;
@@ -80,7 +81,7 @@ public class Core extends TouchableGoal<CoreFactory>
     }
 
     Vector min = region.getBounds().getMin().subtract(new Vector(15, 0, 15));
-    min.setY(0);
+    min.setY(NMS_HACKS.getMinWorldHeight(match.getWorld()));
     Vector max = region.getBounds().getMax().add(new Vector(15, 0, 15));
     max.setY(region.getBounds().getMin().getY() - definition.getLeakLevel());
     this.leakRegion = new CuboidRegion(min, max);

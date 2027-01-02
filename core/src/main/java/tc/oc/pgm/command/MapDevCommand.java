@@ -4,6 +4,7 @@ import static net.kyori.adventure.text.Component.join;
 import static net.kyori.adventure.text.Component.text;
 import static tc.oc.pgm.command.util.ParserConstants.CURRENT;
 import static tc.oc.pgm.util.bukkit.Effects.EFFECTS;
+import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
 import static tc.oc.pgm.util.nms.PlayerUtils.PLAYER_UTILS;
 import static tc.oc.pgm.util.text.TextException.exception;
 
@@ -145,7 +146,7 @@ public class MapDevCommand {
     }
 
     var maxBuild = viewer.getMatch().moduleRequire(RegionMatchModule.class).getMaxBuildHeight();
-    new DisplayRunner(pl, reg, maxBuild == null ? 255 : maxBuild);
+    new DisplayRunner(pl, reg, maxBuild == null ? world.getMaxHeight() - 1 : maxBuild);
   }
 
   private static class DisplayRunner implements Runnable {
@@ -169,9 +170,11 @@ public class MapDevCommand {
 
       var bounds = region.getBounds();
       Vector min = bounds.getMin(), max = bounds.getMax();
-      boolean hasBottom = min.getY() >= -64, hasTop = max.getY() <= 320;
-      if (!hasBottom) min.setY(-32);
-      if (!hasTop) max.setY(288);
+      int minY = NMS_HACKS.getMinWorldHeight(player.getWorld());
+      int maxY = player.getWorld().getMaxHeight();
+      boolean hasBottom = min.getY() >= minY - 64, hasTop = max.getY() <= maxY + 64;
+      if (!hasBottom) min.setY(minY - 32);
+      if (!hasTop) max.setY(maxY + 32);
 
       var center = min.clone().add(max).multiply(0.5);
       var size = max.clone().subtract(min);
@@ -210,7 +213,7 @@ public class MapDevCommand {
       };
 
       BlockVector cached = new BlockVector();
-      region.getBlockVectors().forEach(bv -> {
+      region.getBlockVectorIterator(player.getWorld()).forEachRemaining(bv -> {
         if (bv.getY() > maxHeight) return;
         for (var dir : BlockFaces.NEIGHBORS) {
           BlockVectors.getRelative(bv, dir, cached);

@@ -1,12 +1,17 @@
 package tc.oc.pgm.regions;
 
+import static tc.oc.pgm.util.nms.NMSHacks.NMS_HACKS;
+
 import java.util.Iterator;
 import java.util.Random;
+import org.bukkit.World;
 import org.bukkit.util.BlockVector;
 import org.bukkit.util.Vector;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.util.block.CuboidBlockIterator;
 
-public class Bounds implements Cloneable {
+@SuppressWarnings("ClassCanBeRecord")
+public class Bounds {
   protected final Vector min;
   protected final Vector max;
 
@@ -35,11 +40,6 @@ public class Bounds implements Cloneable {
 
   public Bounds(Bounds other) {
     this(other.min, other.max);
-  }
-
-  @Override
-  public Bounds clone() {
-    return new Bounds(this);
   }
 
   public static Bounds unbounded() {
@@ -182,27 +182,60 @@ public class Bounds implements Cloneable {
     return Math.ceil(value - 0.5d);
   }
 
+  private static double clampY(double value, World world, int minOffset) {
+    if (world == null) return value;
+    return Math.clamp(
+        value, NMS_HACKS.getMinWorldHeight(world) + minOffset, world.getMaxHeight() - 1);
+  }
+
+  /**
+   * @deprecated Use {@link #getBlockMin(World)}. World=null means no Y clamping will be performed.
+   */
+  @Deprecated(forRemoval = true)
   public BlockVector getBlockMin() {
+    return getBlockMin(null);
+  }
+
+  public BlockVector getBlockMin(@Nullable World world) {
     return new BlockVector(
         roundDown(min.getX()) + 0.5d,
-        Math.clamp(roundDown(min.getY()), 0, 255) + 0.5d,
+        clampY(roundDown(min.getY()), world, 0) + 0.5d,
         roundDown(min.getZ()) + 0.5d);
   }
 
+  /**
+   * @deprecated Use {@link #getBlockMaxInside(World)}. World=null means no Y clamping will be
+   *     performed.
+   */
+  @Deprecated(forRemoval = true)
   public BlockVector getBlockMaxInside() {
+    return getBlockMaxInside(null);
+  }
+
+  public BlockVector getBlockMaxInside(@Nullable World world) {
     return new BlockVector(
         Math.round(max.getX()) - 0.5d,
-        Math.clamp(Math.round(max.getY()), 1, 255) - 0.5,
+        clampY(Math.round(max.getY()), world, 1) - 0.5d,
         Math.round(max.getZ()) - 0.5d);
   }
 
+  /**
+   * @deprecated Use {@link #getBlockMaxOutside(World)}. World=null means no Y clamping will be
+   *     performed.
+   */
+  @Deprecated(forRemoval = true)
   public BlockVector getBlockMaxOutside() {
+    return getBlockMaxOutside(null);
+  }
+
+  public BlockVector getBlockMaxOutside(@Nullable World world) {
     return new BlockVector(
         Math.round(max.getX()) + 0.5d,
-        Math.clamp(Math.round(max.getY()), 0, 255) + 0.5d,
+        clampY(Math.round(max.getY()), world, 0) + 0.5d,
         Math.round(max.getZ()) + 0.5d);
   }
 
+  @Deprecated(forRemoval = true)
   public boolean containsBlock(BlockVector v) {
     BlockVector min = this.getBlockMin();
     BlockVector max = this.getBlockMaxInside();
@@ -214,15 +247,34 @@ public class Bounds implements Cloneable {
         && v.getBlockZ() <= max.getBlockZ();
   }
 
+  /**
+   * @deprecated Use {@link #getBlockVolume(World)}. World=null means no Y clamping will be
+   *     performed.
+   */
+  @Deprecated(forRemoval = true)
   public BlockVector getBlockSize() {
-    return this.getBlockMaxOutside().subtract(this.getBlockMin()).toBlockVector();
+    return getBlockSize(null);
   }
 
+  public BlockVector getBlockSize(@Nullable World world) {
+    return this.getBlockMaxOutside(world).subtract(this.getBlockMin(world)).toBlockVector();
+  }
+
+  /**
+   * @deprecated Use {@link #getBlockVolume(World)}. World=null means no Y clamping will be
+   *     performed.
+   */
+  @Deprecated(forRemoval = true)
   public int getBlockVolume() {
-    BlockVector size = this.getBlockSize();
+    return getBlockVolume(null);
+  }
+
+  public int getBlockVolume(@Nullable World world) {
+    BlockVector size = this.getBlockSize(world);
     return (int) (size.getX() * size.getY() * size.getZ());
   }
 
+  @Deprecated(forRemoval = true)
   public BlockVector getRandomBlock(Random random) {
     BlockVector min = this.getBlockMin();
     BlockVector size = this.getBlockSize();
@@ -232,16 +284,21 @@ public class Bounds implements Cloneable {
         min.getZ() + random.nextInt(size.getBlockZ()));
   }
 
-  /** Iterate over all the block locations within these bounds, in Z-major order. */
+  /**
+   * @deprecated Use {@link #getBlockIterator(World)}. World=null means no Y clamping will be
+   *     performed.
+   */
+  @Deprecated(forRemoval = true)
   public Iterator<BlockVector> getBlockIterator() {
+    return this.getBlockIterator(null);
+  }
+
+  /** Iterate over all the block locations within these bounds, in Z-major order. */
+  public Iterator<BlockVector> getBlockIterator(World world) {
     if (!this.isBlockFinite()) {
       throw new UnsupportedOperationException("Cannot get all blocks from an infinite region");
     }
-    return new CuboidBlockIterator(getBlockMin(), getBlockMaxOutside());
-  }
-
-  public Iterable<BlockVector> getBlocks() {
-    return this::getBlockIterator;
+    return new CuboidBlockIterator(getBlockMin(world), getBlockMaxOutside(world));
   }
 
   @Override
