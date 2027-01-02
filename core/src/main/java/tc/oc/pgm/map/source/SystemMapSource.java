@@ -79,10 +79,17 @@ class SystemMapSource implements MapSource {
   }
 
   @Override
-  public void downloadTo(String worldDir, File dst) throws MapMissingException {
+  public void downloadTo(@Nullable String worldDir, File dst, Collection<String> files)
+      throws MapMissingException {
     final File src = getDirectory(worldDir);
     try {
-      FileUtils.copy(src, dst, true);
+      for (String path : files) {
+        final File file = new File(src, path);
+        if (!file.exists()) continue;
+        final File target = new File(dst, path);
+        target.getParentFile().mkdirs();
+        FileUtils.copy(file, target, true);
+      }
     } catch (IOException e) {
       throw new MapMissingException(dir.toString(), "Unable to copy map folder", e);
     }
