@@ -5,6 +5,7 @@ import static tc.oc.pgm.util.bukkit.MiscUtils.MISC_UTILS;
 
 import java.util.Set;
 import org.bukkit.Material;
+import org.bukkit.entity.Entity;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -19,6 +20,7 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCreativeEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.inventory.ItemStack;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.PGM;
 import tc.oc.pgm.api.match.Match;
 import tc.oc.pgm.api.match.MatchModule;
@@ -32,6 +34,7 @@ import tc.oc.pgm.kits.tag.ItemTags;
 import tc.oc.pgm.util.event.ItemTransferEvent;
 import tc.oc.pgm.util.event.PlayerItemTransferEvent;
 import tc.oc.pgm.util.inventory.Slot;
+import tc.oc.pgm.util.platform.Platform;
 
 @ListenerScope(MatchScope.RUNNING)
 public class KitMatchModule implements MatchModule, Listener {
@@ -124,23 +127,29 @@ public class KitMatchModule implements MatchModule, Listener {
 
   @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
   public void onGrenadeLaunch(final ProjectileLaunchEvent event) {
+    // Modern has events with the item that was used, see ModernKitMatchModule
+    if (Platform.isModern()) return;
+
     if (event.getEntity().getShooter() instanceof Player player) {
       ItemStack stack = player.getItemInHand();
 
-      if (stack != null) {
-        // special case for grenade arrows
-        if (stack.getType() == Material.BOW) {
-          int arrows = player.getInventory().first(Material.ARROW);
-          if (arrows == -1) return;
-          stack = player.getInventory().getItem(arrows);
-        }
-
-        Grenade grenade = Grenade.ITEM_TAG.get(stack);
-        if (grenade != null) {
-          grenade.set(PGM.get(), event.getEntity());
-        }
+      // special case for grenade arrows
+      if (stack != null && stack.getType() == Material.BOW) {
+        int arrows = player.getInventory().first(Material.ARROW);
+        if (arrows == -1) return;
+        stack = player.getInventory().getItem(arrows);
       }
+
+      setGrenade(stack, event.getEntity());
     }
+  }
+
+  public boolean setGrenade(@Nullable ItemStack stack, Entity projectile) {
+    if (stack == null) return false;
+    Grenade grenade = Grenade.ITEM_TAG.get(stack);
+    if (grenade == null) return false;
+    grenade.set(PGM.get(), projectile);
+    return true;
   }
 
   @EventHandler(priority = EventPriority.MONITOR)
@@ -195,9 +204,9 @@ public class KitMatchModule implements MatchModule, Listener {
 
   @EventHandler(priority = EventPriority.LOW, ignoreCancelled = true)
   public void checkInfiniteBlocks(BlockPlaceEvent event) {
-    final ItemStack item = event.getPlayer().getItemInHand();
+    final ItemStack item = event.getItemInHand();
     if (ItemTags.INFINITE.has(item)) {
-      // infinite block contains -1 items, giving -1 items sets the amount back to -1
+      // Top the stack back up, so placing never depletes it
       item.setAmount(ItemKit.INFINITE_STACK_SIZE);
     }
   }

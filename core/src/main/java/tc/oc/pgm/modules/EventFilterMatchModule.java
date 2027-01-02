@@ -5,6 +5,7 @@ import static net.kyori.adventure.text.Component.translatable;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
@@ -49,6 +50,7 @@ import tc.oc.pgm.events.ListenerScope;
 import tc.oc.pgm.events.PlayerBlockTransformEvent;
 import tc.oc.pgm.util.MatchPlayers;
 import tc.oc.pgm.util.event.PlayerBlockEvent;
+import tc.oc.pgm.util.inventory.InventoryUtils;
 
 /**
  * Listens to many events at low priority and cancels them if the actor is not allowed to interact
@@ -198,7 +200,7 @@ public class EventFilterMatchModule implements MatchModule, Listener {
         convertClick(ClickType.RIGHT, event.getPlayer()),
         null,
         event.getRightClicked(),
-        event.getPlayer().getItemInHand()));
+        InventoryUtils.getUsedItem(event)));
   }
 
   @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
@@ -210,9 +212,7 @@ public class EventFilterMatchModule implements MatchModule, Listener {
 
   @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
   public void onArmorStandInteract(final PlayerInteractAtEntityEvent event) {
-    if (cancelUnlessInteracting(event, event.getPlayer())) {
-      callObserverInteractEvent(event);
-    }
+    if (event.getRightClicked() instanceof ArmorStand) onEntityInteract(event);
   }
 
   @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)

@@ -21,6 +21,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.entity.Villager;
 import org.bukkit.event.Event;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerItemConsumeEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
@@ -82,6 +83,7 @@ public class ModernInventoryUtil implements InventoryUtils.InventoryUtilsPlatfor
     return switch (event) {
       case PlayerItemConsumeEvent e -> e.getHand();
       case PlayerInteractEvent e -> e.getHand();
+      case PlayerInteractEntityEvent e -> e.getHand();
       case BlockPlaceEvent e -> e.getHand();
       default -> EquipmentSlot.HAND;
     };

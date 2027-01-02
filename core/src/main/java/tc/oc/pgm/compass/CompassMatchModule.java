@@ -25,6 +25,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.PlayerInventory;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.jspecify.annotations.Nullable;
 import tc.oc.pgm.api.match.Match;
 import tc.oc.pgm.api.match.MatchModule;
 import tc.oc.pgm.api.match.MatchScope;
@@ -34,6 +35,7 @@ import tc.oc.pgm.api.time.Tick;
 import tc.oc.pgm.events.ListenerScope;
 import tc.oc.pgm.events.PlayerResetEvent;
 import tc.oc.pgm.spawns.events.ParticipantKitApplyEvent;
+import tc.oc.pgm.util.inventory.Slot;
 
 @ListenerScope(MatchScope.RUNNING)
 public class CompassMatchModule implements MatchModule, Tickable, Listener {
@@ -69,7 +71,8 @@ public class CompassMatchModule implements MatchModule, Tickable, Listener {
           lastRefresh.remove(uuid);
           continue;
         }
-        if (!Material.COMPASS.equals(player.getInventory().getItemInHand().getType())
+        PlayerInventory inventory = player.getInventory();
+        if (Slot.Equipment.hands().noneMatch(hand -> isCompass(hand.getItem(inventory)))
             && ticksSince < REFRESH_TICKS_UNFOCUSED) {
           continue;
         }
@@ -91,23 +94,27 @@ public class CompassMatchModule implements MatchModule, Tickable, Listener {
       return;
     }
 
-    ItemStack itemstack = inventory.getItemInHand();
-    if (itemstack == null || !Material.COMPASS.equals(itemstack.getType())) {
-      return;
-    }
-
-    ItemMeta itemMeta = itemstack.getItemMeta();
-
     Component itemName = compassResultOption
         .map(this::buildComponent)
         .orElse(translatable("compass.tracking.unknown", style(NamedTextColor.WHITE)));
 
     // Append space at front & end to keep alignment,
     // Randomly color the one at the end to force a change and make name not fade away
-    itemMeta.setDisplayName(" " + translateLegacy(itemName, player) + "§" + (tick % 7) + " ");
-    itemstack.setItemMeta(itemMeta);
+    String displayName = " " + translateLegacy(itemName, player) + "§" + (tick % 7) + " ";
 
-    player.getInventory().setItemInHand(itemstack);
+    Slot.Equipment.hands().forEach(hand -> {
+      ItemStack itemstack = hand.getItem(inventory);
+      if (!isCompass(itemstack)) return;
+
+      ItemMeta itemMeta = itemstack.getItemMeta();
+      itemMeta.setDisplayName(displayName);
+      itemstack.setItemMeta(itemMeta);
+      hand.setItem(inventory, itemstack);
+    });
+  }
+
+  private static boolean isCompass(@Nullable ItemStack item) {
+    return item != null && item.getType() == Material.COMPASS;
   }
 
   private Component buildComponent(CompassTargetResult compassResult) {

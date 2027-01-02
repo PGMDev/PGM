@@ -41,6 +41,7 @@ import tc.oc.pgm.events.ListenerScope;
 import tc.oc.pgm.events.PlayerParticipationStopEvent;
 import tc.oc.pgm.filters.query.BlockQuery;
 import tc.oc.pgm.filters.query.PlayerBlockQuery;
+import tc.oc.pgm.kits.tag.Grenade;
 import tc.oc.pgm.kits.tag.ItemTags;
 import tc.oc.pgm.util.bukkit.MetadataUtils;
 import tc.oc.pgm.util.inventory.InventoryUtils;
@@ -75,8 +76,9 @@ public class ProjectileMatchModule implements MatchModule, Listener {
     ParticipantState playerState = match.getParticipantState(player);
     if (playerState == null) return;
 
-    ProjectileDefinition projectileDefinition =
-        this.getProjectileDefinition(player.getItemInHand());
+    ItemStack item = event.getItem();
+    if (InventoryUtils.isNothing(item)) return;
+    ProjectileDefinition projectileDefinition = this.getProjectileDefinition(item);
 
     if (projectileDefinition != null
         && isValidProjectileAction(event.getAction(), projectileDefinition.clickAction)) {
@@ -95,6 +97,8 @@ public class ProjectileMatchModule implements MatchModule, Listener {
         if (projectile != null) {
           projectile.setMetadata(
               "projectileDefinition", new FixedMetadataValue(PGM.get(), projectileDefinition));
+          Grenade grenade = Grenade.ITEM_TAG.get(item);
+          if (grenade != null) grenade.set(PGM.get(), projectile);
         }
       } finally {
         launchingDefinition.remove();

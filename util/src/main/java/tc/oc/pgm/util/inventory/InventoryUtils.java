@@ -173,6 +173,10 @@ public final class InventoryUtils {
     return stack;
   }
 
+  public static @Nullable ItemStack getUsedItem(PlayerEvent event) {
+    return event.getPlayer().getInventory().getItem(INVENTORY_UTILS.getUsedHand(event));
+  }
+
   public static void consumeItem(PlayerEvent event) {
     consumeItem(event, event.getPlayer());
   }
