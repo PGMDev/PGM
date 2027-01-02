@@ -5,6 +5,7 @@ import static tc.oc.pgm.util.Assert.assertTrue;
 import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.MethodType;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -16,11 +17,6 @@ import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
-import org.bukkit.entity.Hanging;
-import org.bukkit.entity.HumanEntity;
-import org.bukkit.entity.LivingEntity;
-import org.bukkit.entity.Player;
-import org.bukkit.entity.Vehicle;
 import org.bukkit.event.Event;
 import org.bukkit.event.EventException;
 import org.bukkit.plugin.EventExecutor;
@@ -72,21 +68,18 @@ import tc.oc.pgm.api.player.MatchPlayer;
 /// }
 /// ```
 public final class EventHandles {
-  private static final Logger LOGGER = Logger.getLogger(EventHandles.class.getName());
+  private static final Logger LOGGER = Logger.getLogger("EventHandles");
 
   private static final MethodHandles.Lookup LOOKUP = MethodHandles.lookup();
 
   // The handle to extract from an event, tried in list order
   private static final List<HandleFinder> ALL_HANDLES = List.of(
       new HandleFinder(MatchPlayer.class, "getPlayer", "getVictim", "getCarrier"),
+      new HandleFinder(Entity.class, "getPlayer"),
       new HandleFinder(Party.class, "getParty"),
       new HandleFinder(Match.class, "getMatch"),
-      new HandleFinder(Player.class, "getPlayer", "getActor"),
-      new HandleFinder(LivingEntity.class, "getEntity", "getActor"),
-      new HandleFinder(Entity.class, "getEntity", "getActor"),
-      new HandleFinder(HumanEntity.class, "getWhoClicked"),
-      new HandleFinder(Hanging.class, "getEntity"),
-      new HandleFinder(Vehicle.class, "getVehicle"),
+      new HandleFinder(
+          Entity.class, "getPlayer", "getEntity", "getActor", "getWhoClicked", "getVehicle"),
       new HandleFinder(World.class, "getWorld"),
       new HandleFinder(Block.class, "getBlock"),
       new HandleFinder(Location.class, "getLocation", "getSpawnLocation"));
@@ -110,7 +103,7 @@ public final class EventHandles {
   public static class Cache {
     private static final Cache ALL = new Cache(ALL_HANDLES);
     private final List<HandleFinder> supportedHandles;
-    private final Map<Class<? extends Event>, Optional<MethodHandle>> cache =
+    private final Map<Class<? extends Event>, Optional<MethodHandle[]>> cache =
         new ConcurrentHashMap<>();
 
     private Cache(List<HandleFinder> supportedHandles) {
@@ -118,14 +111,17 @@ public final class EventHandles {
       this.supportedHandles = supportedHandles;
     }
 
-    public Optional<MethodHandle> getHandle(Class<? extends Event> event) {
+    public Optional<MethodHandle[]> getHandle(Class<? extends Event> event) {
       return cache.computeIfAbsent(event, e -> {
-        for (HandleFinder finder : supportedHandles) {
-          MethodHandle handle = finder.find(e);
-          if (handle != null) return Optional.of(handle);
+        var handles = new ArrayList<MethodHandle>();
+        for (HandleFinder finder : supportedHandles) finder.find(e, handles);
+
+        if (handles.isEmpty()) {
+          LOGGER.warning(e + " has no supported context handle, so it can't be filtered per match");
+          return Optional.empty();
+        } else {
+          return Optional.of(handles.toArray(MethodHandle[]::new));
         }
-        LOGGER.warning(e + " has no supported context handle, so it can't be filtered per match");
-        return Optional.empty();
       });
     }
 
@@ -136,26 +132,37 @@ public final class EventHandles {
 
   /** Allows building {@link EventExecutor}s. Safe to reuse within the scope of adapter */
   public record Builder<T>(Cache cache, Function<Object, @Nullable T> adapter) {
-    public Optional<MethodHandle> getHandle(Class<? extends Event> event) {
+    public Optional<MethodHandle[]> getHandle(Class<? extends Event> event) {
       return cache.getHandle(event);
     }
 
     public EventExecutor build(
-        Class<? extends Event> event, MethodHandle handle, Downstream<T> handler) {
+        Class<? extends Event> event, MethodHandle[] handles, Downstream<T> handler) {
       return (_, e) -> {
         // Subclass events reach a parent class' listener, so the registered event class must be
         // checked before a handle resolved for it is invoked.
         if (!event.isInstance(e)) return;
         try {
-          var obj = handle.invokeExact(e);
-          if (obj == null) {
-            LOGGER.finer("Context getter returned null for event " + e);
+          Object foundObj = null;
+          for (MethodHandle methodHandle : handles) {
+            var obj = methodHandle.invokeExact(e);
+            // Attempt next handle, if all fail logs outside the loop
+            if (obj == null) continue;
+            T converted = adapter.apply(foundObj = obj);
+            // For null conversions, try other handles. If all fail will call outside the loop
+            if (converted == null) continue;
+            handler.handle(converted, e);
             return;
           }
-          T converted = adapter.apply(obj);
-          if (converted == null)
-            LOGGER.finer("adapter didn't find a specific context. Event=" + e + ", Handle=" + obj);
-          handler.handle(converted, e);
+          if (foundObj != null) {
+            // Adapter got a chance to inspect an obj. If wrong, it got to raise their own issue.
+            LOGGER.finer(
+                "adapter didn't find a specific context. Event=" + e + ", Handle=" + foundObj);
+            handler.handle(null, e);
+          } else {
+            // No one got this event, its getting dropped, signal it clearly.
+            LOGGER.warning("None of the context getters found a nonnull value for " + e);
+          }
         } catch (Throwable t) {
           LOGGER.log(Level.SEVERE, "Error handling event " + e, t);
           // Avoid caching event exceptions
@@ -177,15 +184,16 @@ public final class EventHandles {
       this(type, MethodType.methodType(type), names);
     }
 
-    private @Nullable MethodHandle find(Class<?> clazz) {
+    private void find(Class<?> clazz, List<MethodHandle> found) {
       for (String name : names) {
         try {
-          return LOOKUP.findVirtual(clazz, name, this.type).asType(RESULT_TYPE);
+          var method = clazz.getMethod(name);
+          if (cls.isAssignableFrom(method.getReturnType()))
+            found.add(LOOKUP.unreflect(method).asType(RESULT_TYPE));
         } catch (NoSuchMethodException | IllegalAccessException _) {
           // No-Op
         }
       }
-      return null;
     }
   }
 }

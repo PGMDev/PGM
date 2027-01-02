@@ -37,6 +37,7 @@ import tc.oc.pgm.events.PlayerLeavePartyEvent;
 import tc.oc.pgm.modules.WorldTimeModule;
 import tc.oc.pgm.util.bukkit.WorldBorders;
 import tc.oc.pgm.util.event.PlayerCoarseMoveEvent;
+import tc.oc.pgm.util.event.player.PlayerSpawnLocationEvent;
 import tc.oc.pgm.util.inventory.Slot;
 import tc.oc.pgm.util.material.Materials;
 import tc.oc.pgm.util.text.TextTranslations;
@@ -70,6 +71,16 @@ public class PGMListener implements Listener {
         event.setKickMessage(TextTranslations.translate("misc.serverFull", event.getPlayer()));
       }
     }
+  }
+
+  @EventHandler(priority = EventPriority.LOWEST)
+  public void onInitialSpawn(final PlayerSpawnLocationEvent event) {
+    // Ensure the player spawns in the match world
+    @SuppressWarnings("deprecation")
+    var match = mm.getMainMatch();
+    if (match == null) return;
+    var world = match.getWorld();
+    if (world != null) event.setSpawnLocation(world.getSpawnLocation());
   }
 
   @EventHandler(priority = EventPriority.LOW)
